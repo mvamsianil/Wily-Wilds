@@ -1,0 +1,36 @@
+# Dependencies and build output
+node_modules/
+dist/
+shots/
+*.log
+*.tsbuildinfo
+
+# App packages: share these as GitHub releases, not in the repository
+releases/
+*.apk
+*.aab
+
+# Android build files (android/.gitignore covers the rest)
+.gradle/
+.kotlin/
+build/
+local.properties
+captures/
+
+# Signing keys and secrets: never commit these
+*.jks
+*.keystore
+*.p12
+keystore.properties
+google-services.json
+.env
+.env.local
+.env.*.local
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini

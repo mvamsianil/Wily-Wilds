@@ -1,0 +1,249 @@
+import Phaser from 'phaser';
+import { critterTextures, dropCritters, themeTextures, thumbnail, uiTextures } from '../art/textures';
+import { applyMute, ambience, unlock } from '../game/audio';
+import { LEVELS, PER, SPECIES, THEMES } from '../game/data';
+import { ALL_OPEN, bestOf, persist, rank, save, starsOf, totalStars, unlocked } from '../game/store';
+import { HORIZON } from '../game/world';
+import { Critter } from './critter';
+import { Button, C, fadeTo, label, onBack, openGuide, panel, rebuildOnResize, safe, title } from './ui';
+
+/** Creatures in the menu and the guide are always ready. The others are painted when they are needed. */
+const CAST = ['mango', 'fox', 'raccoon', 'hamster', 'jaguar', 'hare', 'cat'];
+
+export class Boot extends Phaser.Scene {
+  constructor() {
+    super('Boot');
+  }
+  create() {
+    const { width: w, height: h } = this.scale;
+    title(this, w / 2, h / 2 - 40, 'WILY WILDS', 110, '#ffc13d');
+    const bar = this.add.rectangle(w / 2 - 250, h / 2 + 90, 0, 18, C.teal).setOrigin(0, 0.5);
+    // One job per frame, so the progress bar moves while everything is painted.
+    const jobs = [() => uiTextures(this), ...CAST.map((id) => () => critterTextures(this, id)), ...THEMES.map((t) => () => thumbnail(this, t.id, 520, 640))];
+    let i = 0;
+    this.events.on('postupdate', () => {
+      if (i < jobs.length) {
+        jobs[i++]();
+        bar.width = (500 * i) / jobs.length;
+      } else if (i++ === jobs.length) {
+        const q = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
+        const go = q?.get('scene');
+        if (go) this.scene.start(go, { level: Number(q!.get('level') ?? 0) });
+        else this.scene.start('Menu');
+      }
+    });
+  }
+}
+
+export class Menu extends Phaser.Scene {
+  private cast: { c: Critter; speed: number }[] = [];
+  constructor() {
+    super('Menu');
+  }
+  create() {
+    const { width: w, height: h } = this.scale;
+    ambience(null);
+    themeTextures(this, 'jungle');
+    this.add.image(-300, 0, 'jungle-far').setOrigin(0);
+    this.add.image(-100, 0, 'jungle-mid').setOrigin(0);
+    this.add.image(0, HORIZON, 'jungle-ground').setOrigin(0);
+    this.add.image(w * 0.93, 1010, 'tree').setOrigin(0.5, 1).setScale(1.05);
+    this.add.image(w * 0.075, 1000, 'totem').setOrigin(0.5, 1).setScale(1.15).setDepth(5);
+    const starters = ['mango', 'fox', 'raccoon', 'hamster', 'jaguar'];
+    this.cast = starters.map((id, i) => {
+      const c = new Critter(this, w * (0.21 + i * 0.145), 985 + (i % 2) * 28, id);
+      c.setScale(i > 2 ? -0.62 : 0.62, 0.62).setDepth(3);
+      return { c, speed: 0.8 + i * 0.1 };
+    });
+    this.add.image(w * 0.6, 1066, 'bush').setOrigin(0.5, 1).setDepth(4).setScale(0.8);
+    this.add.image(w / 2, 0, 'jungle-front').setOrigin(0.5, 0).setDepth(6);
+    this.add.image(0, 0, 'vignette').setOrigin(0).setDisplaySize(w, h).setDepth(7);
+    this.add.particles(0, 0, 'dot', { x: { min: 0, max: w }, y: { min: 200, max: 900 }, scale: { min: 0.15, max: 0.45 }, alpha: { start: 0.7, end: 0 }, lifespan: 5000, speedY: { min: -30, max: -8 }, speedX: { min: -14, max: 14 }, frequency: 160, tint: 0xf4ffb0, blendMode: 'ADD' }).setDepth(7);
+
+    const t = title(this, w / 2, 190, 'WILY WILDS', 190, '#ffc13d').setDepth(8);
+    t.setShadow(0, 12, '#8a3517', 0, true, false);
+    this.tweens.add({ targets: t, scale: 1.03, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    label(this, w / 2, 318, 'They hide. They run. They get thirsty.', 44).setDepth(8).setShadow(0, 3, '#1d1a38', 6);
+    new Button(this, w / 2, 470, { w: 420, h: 138, text: 'HUNT', size: 68, color: C.coral }, () => fadeTo(this, 'Map')).setDepth(8);
+    new Button(this, w / 2 + 222, 630, { w: 420, h: 100, text: 'HOW TO PLAY', color: C.teal, size: 42 }, () => openGuide(this)).setDepth(8);
+    new Button(this, w / 2 - 222, 630, { w: 420, h: 100, text: 'TROPHIES', icon: 'i-trophy', color: C.violet, size: 42 }, () => fadeTo(this, 'Trophies')).setDepth(8);
+    const sound = new Button(this, w - safe(this).right - 100, 96, { w: 108, h: 100, icon: save.muted ? 'i-mute' : 'i-sound', color: C.edge }, () => {
+      save.muted = !save.muted;
+      persist();
+      applyMute();
+      sound.icon!.setTexture(save.muted ? 'i-mute' : 'i-sound');
+    }).setDepth(8);
+    this.input.once('pointerdown', unlock);
+    this.cameras.main.fadeIn(250, 20, 18, 43);
+    rebuildOnResize(this);
+    onBack(this, () => this.game.events.emit('exit'));
+  }
+  update(time: number, ms: number) {
+    this.cast.forEach(({ c, speed }, i) => c.animate((time / 1000 + i * 1.7) % 8 < 1.6 ? 'cheer' : 'stand', Math.min(ms, 50) / 1000, speed));
+  }
+}
+
+/** Title bar. With `cover`, lists can scroll away underneath it. */
+function header(s: Phaser.Scene, text: string, back: () => void, cover = false) {
+  const { width: w, height: h } = s.scale;
+  s.add.graphics().fillGradientStyle(0x2c2760, 0x2c2760, 0x14122b, 0x14122b, 1).fillRect(0, 0, w, h).setDepth(-1);
+  if (cover) s.add.graphics().fillStyle(0x2b265d, 1).fillRect(0, 0, w, 168).fillStyle(0x0e0b22, 0.35).fillRect(0, 168, w, 6).setDepth(1);
+  const { left, right } = safe(s);
+  new Button(s, left + 110, 86, { w: 112, h: 96, icon: 'i-back', color: C.edge }, back).setDepth(2);
+  title(s, w / 2, 86, text, 78).setDepth(2);
+  onBack(s, back);
+  label(s, w - right - 60, 66, `${rank()}`, 34, '#ffc13d').setOrigin(1, 0.5).setDepth(2);
+  label(s, w - right - 60, 112, `${save.points.toLocaleString('en')} points`, 32).setOrigin(1, 0.5).setDepth(2);
+  s.cameras.main.fadeIn(200, 20, 18, 43);
+}
+
+/** Drag to scroll, with a little glide. Returns a check that tells a tap from a drag. */
+function scroller(s: Phaser.Scene, box: Phaser.GameObjects.Container, axis: 'x' | 'y', min: number, max: number) {
+  let start = 0;
+  let last = 0;
+  let moved = false;
+  let v = 0;
+  const set = (p: number) => (box[axis] = Phaser.Math.Clamp(p, min, max));
+  s.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+    start = last = p[axis];
+    moved = false;
+    v = 0;
+  });
+  s.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+    if (!p.isDown) return;
+    if (Math.abs(p[axis] - start) > 18) moved = true;
+    if (moved) {
+      v = v * 0.5 + (p[axis] - last) * 0.5;
+      set(box[axis] + p[axis] - last);
+    }
+    last = p[axis];
+  });
+  s.events.on('update', glide);
+  function glide() {
+    if (s.input.activePointer.isDown || Math.abs(v) < 0.3) return;
+    v *= 0.94;
+    set(box[axis] + v);
+  }
+  s.events.once('shutdown', () => s.events.off('update', glide));
+  return () => !moved;
+}
+
+export class LevelMap extends Phaser.Scene {
+  constructor() {
+    super('Map');
+  }
+  create() {
+    ambience(null);
+    const { width: w } = this.scale;
+    header(this, 'CHOOSE A HUNT', () => fadeTo(this, 'Menu'));
+    const cw = 520;
+    const step = cw + 40;
+    const total = THEMES.length * step - 40;
+    const strip = this.add.container(0, 0);
+    const min = Math.min(w - total - 60, (w - total) / 2);
+    const max = Math.max(60, (w - total) / 2);
+    const isTap = scroller(this, strip, 'x', min, max);
+    // Start where the player is
+    const next = LEVELS.findIndex((_, i) => !starsOf(i));
+    const here = Math.floor((next < 0 ? 0 : next) / PER);
+    strip.x = Phaser.Math.Clamp(w / 2 - here * step - cw / 2, min, max);
+    THEMES.forEach((th, ti) => {
+      const x = ti * step + cw / 2;
+      strip.add([
+        this.add.image(x, 560, `${th.id}-thumb`),
+        this.add.graphics().lineStyle(6, 0xfff6e0, 0.9).strokeRoundedRect(x - cw / 2, 240, cw, 640, 34),
+        title(this, x, 300, th.name, 50),
+        label(this, x, 354, th.tagline, 29).setShadow(0, 2, '#1d1a38', 5),
+      ]);
+      th.species.forEach((sp, i) => {
+        const n = ti * PER + i;
+        const open = unlocked(n);
+        const [lx, ly] = [x + (i < 6 ? ((i % 3) - 1) * 155 : i === 6 ? -78 : 78), 458 + Math.floor(i / 3) * 152];
+        const b = this.add.image(lx, ly, open ? 'medallion' : 'medallion0').setScale(0.84);
+        strip.add([b, open ? title(this, lx, ly - 6, String(i + 1), 50, '#ffffff') : this.add.image(lx, ly - 6, 'i-lock').setScale(0.52)]);
+        const got = starsOf(n);
+        for (let k = 0; k < 3; k++) if (open) strip.add(this.add.image(lx + (k - 1) * 36, ly + 56 - (k === 1 ? -7 : 0), k < got ? 'star' : 'star0').setScale(0.36));
+        if (sp.rarity === 3 && open) strip.add(this.add.image(lx + 40, ly - 42, 'i-trophy').setScale(0.4));
+        const zone = this.add.zone(lx, ly + 8, 146, 146).setInteractive({ useHandCursor: open });
+        strip.add(zone);
+        zone.on('pointerup', () => {
+          if (!isTap()) return;
+          if (open) return fadeTo(this, 'Hunt', { level: n });
+          this.tweens.add({ targets: b, x: lx + 8, duration: 50, yoyo: true, repeat: 3 });
+        });
+      });
+    });
+    const tip = ALL_OPEN ? 'Test version: every level is open.' : 'Catch each creature to unlock the next. Stars open new places early.';
+    label(this, w / 2, 965, `${totalStars()} of ${LEVELS.length * 3} stars  ·  ${tip}`, 33, '#cfc8ff');
+    rebuildOnResize(this);
+  }
+}
+
+export class Trophies extends Phaser.Scene {
+  private cast: Critter[] = [];
+  private open = false;
+  constructor() {
+    super('Trophies');
+  }
+  create() {
+    const { width: w } = this.scale;
+    const n = SPECIES.filter((s) => save.caught[s.id]).length;
+    header(this, `TROPHIES  ${n}/${SPECIES.length}`, () => fadeTo(this, 'Menu'), true);
+    this.cast = [];
+    this.open = false;
+    this.events.once('shutdown', () => dropCritters(this, CAST));
+    const step = Math.min(280, (w - 170) / PER);
+    const list = this.add.container(0, 0);
+    const bottom = 430 + (THEMES.length - 1) * 292 + 70;
+    const isTap = scroller(this, list, 'y', Math.min(0, this.scale.height - bottom), 0);
+    THEMES.forEach((_, row) => {
+      const y = 430 + row * 292;
+      list.add([this.add.rectangle(w / 2, y + 26, step * PER + 20, 26, 0x8d5b38).setStrokeStyle(4, 0x5a3520), this.add.rectangle(w / 2, y + 16, step * PER + 20, 6, 0xc98f5c)]);
+    });
+    SPECIES.forEach((s, i) => {
+      const x = w / 2 + ((i % PER) - (PER - 1) / 2) * step;
+      const y = 430 + Math.floor(i / PER) * 292;
+      const got = save.caught[s.id] ?? 0;
+      const c = new Critter(this, x, y - 28, s.id).setScale(Math.min(0.4, step / 620));
+      list.add([this.add.image(x, y, 'pedestal').setOrigin(0.5, 0.75).setScale(Math.min(0.86, step / 265), 0.6), c]);
+      if (!got) c.silhouette(0x4b4488);
+      else {
+        this.cast.push(c);
+        for (let k = 0; k < 3; k++) list.add(this.add.image(x + (k - 1) * 34, y + 27, k < starsOf(i) ? 'star' : 'star0').setScale(0.32));
+      }
+      const zone = this.add.zone(x, y - 80, step - 10, 250).setInteractive({ useHandCursor: true });
+      list.add(zone);
+      zone.on('pointerup', (p: Phaser.Input.Pointer) => isTap() && !this.open && p.y > 170 && this.card(i));
+    });
+    rebuildOnResize(this);
+  }
+  private card(i: number) {
+    this.open = true;
+    const { width: w, height: h } = this.scale;
+    const s = SPECIES[i];
+    const got = save.caught[s.id] ?? 0;
+    const shade = this.add.rectangle(0, 0, w, h, 0x0e0b22, 0.72).setOrigin(0).setInteractive();
+    const p = panel(this, w / 2, h / 2, 1040, 600);
+    const glow = this.add.image(w / 2 - 290, h / 2, 'dot').setScale(15).setAlpha(got ? 0.35 : 0.1).setTint([0x6fe0c8, 0x8fa8ff, 0xffc13d][s.rarity - 1]);
+    const c = new Critter(this, w / 2 - 290, h / 2 + 190, s.id).setScale(0.9);
+    if (got) this.cast.push(c);
+    else c.silhouette(0x4b4488);
+    const tx = w / 2 + 190;
+    const all = [
+      shade, p, glow, c,
+      title(this, tx, h / 2 - 190, got ? s.name : '???', 66, '#ffc13d'),
+      label(this, tx, h / 2 - 118, ['Common', 'Rare', 'Legendary'][s.rarity - 1], 34, ['#6fe0c8', '#a9bcff', '#ffc13d'][s.rarity - 1]),
+      label(this, tx, h / 2, got ? s.bio : 'Not caught yet. Rumour has it:\n' + s.bio, 38, '#fff6e0', 500),
+      label(this, tx, h / 2 + 175, got ? `Caught ${got} time${got > 1 ? 's' : ''}  ·  Best ${bestOf(i).toLocaleString('en')}` : `Lives in ${THEMES[Math.floor(i / PER)].name}`, 32, '#cfc8ff'),
+    ];
+    all.forEach((o) => o.setDepth(3));
+    shade.once('pointerup', () => {
+      this.open = false;
+      this.cast = this.cast.filter((x) => x !== c);
+      all.forEach((o) => o.destroy());
+    });
+  }
+  update(time: number, ms: number) {
+    this.cast.forEach((c, i) => c.animate((time / 1000 + i * 1.3) % 7 < 1.2 ? 'cheer' : 'stand', Math.min(ms, 50) / 1000));
+  }
+}

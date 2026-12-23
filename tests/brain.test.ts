@@ -1,0 +1,212 @@
+import { describe, expect, it } from 'vitest';
+import { Brain, type Spot, type Traits } from '../src/game/brain';
+import { LEVELS, PER, SPECIES, starsFor, THEMES } from '../src/game/data';
+import { COVERS, layout } from '../src/game/layout';
+import { seeded } from '../src/game/world';
+
+const DT = 1 / 60;
+const make = (seed = 1, over: Partial<Traits> = {}) => {
+  const traits = { ...LEVELS[5].species.traits, ...over };
+  const spots: Spot[] = layout(LEVELS[5]).map(({ id, kind, x, y }) => ({ id, kind, x, y }));
+  return new Brain(traits, spots, seeded(seed));
+};
+const run = (b: Brain, secs: number, each?: () => void) => {
+  for (let i = 0; i < secs / DT; i++) {
+    b.update(DT);
+    each?.();
+  }
+};
+
+describe('creature brain', () => {
+  it('comes out for water and for food when left alone', () => {
+    for (let s = 1; s < 20; s++) {
+      const b = make(s);
+      const seen = new Set<string>();
+      run(b, 90, () => seen.add(b.state));
+      expect(seen).toContain('drink');
+      expect(seen).toContain('eat');
+    }
+  });
+
+  it('leaves its hiding place when a dart lands close by', () => {
+    let bolted = 0;
+    for (let s = 1; s <= 100; s++) {
+      const b = make(s);
+      b.hear(b.x, b.y - 80, 'dart');
+      run(b, 0.6);
+      if (b.state === 'move') bolted++;
+    }
+    expect(bolted).toBeGreaterThan(60);
+    expect(bolted).toBeLessThan(100);
+  });
+
+  it('is always flushed out by a pebble', () => {
+    for (let s = 1; s <= 50; s++) {
+      const b = make(s);
+      b.hear(b.x, b.y - 80, 'pebble');
+      run(b, 0.6);
+      expect(b.state).toBe('move');
+    }
+  });
+
+  it('remembers danger, and a smart one avoids it more than a careless one', () => {
+    const visits = (smart: number) => {
+      let n = 0;
+      for (let s = 1; s <= 60; s++) {
+        const b = make(s, { smart });
+        const bad = b.spots.find((x) => x.kind === 'cover' && x !== b.spot)!;
+        const watch = () => {
+          if (b.spot === bad) n++;
+        };
+        for (let k = 0; k < 6; k++) {
+          b.hear(bad.x, bad.y - 90, 'dart');
+          run(b, 4, watch);
+        }
+      }
+      return n;
+    };
+    expect(visits(1)).toBeLessThan(visits(0) * 0.7);
+  });
+
+  it('collapses from exhaustion when kept running, then recovers', () => {
+    const b = make(4, { stamina: 0.5 });
+    const ev = new Set<string>();
+    for (let k = 0; k < 40; k++) {
+      b.hear(b.x, b.y - 80, 'pebble');
+      run(b, 1, () => b.drain().forEach((e) => ev.add(e)));
+    }
+    expect(ev).toContain('exhausted');
+    expect(ev).toContain('recovered');
+  });
+
+  it('takes more from a dart in a weak moment and is caught in the end', () => {
+    const b = make(5);
+    expect(b.hit(false)).toBe(1);
+    b.state = 'eat';
+    expect(b.hit(true)).toBe(2.5);
+    for (let i = 0; i < 4 && b.sleep < 1; i++) {
+      b.state = 'eat';
+      b.hit(true);
+    }
+    expect(b.state).toBe('caught');
+    expect(b.hit(true)).toBe(0);
+  });
+
+  it('cannot be hit while it drinks, in any level, and runs off instead', () => {
+    for (const l of LEVELS) {
+      const b = new Brain(l.species.traits, layout(l), seeded(3));
+      b.state = 'drink';
+      b.thirst = 1;
+      expect(b.hit(true)).toBe(0);
+      expect(b.sleep).toBe(0);
+      let ran = false;
+      run(b, 0.6, () => (ran ||= b.state === 'move' && b.running));
+      expect(ran).toBe(true);
+      expect(b.hit(false)).toBeGreaterThan(0);
+    }
+  });
+
+  it('ducks from a dart while it peeks, and only then', () => {
+    for (const l of LEVELS) {
+      const b = new Brain(l.species.traits, layout(l), seeded(4));
+      expect(b.duck()).toBe(false);
+      b.state = 'peek';
+      expect(b.duck()).toBe(true);
+      expect(b.state).toBe('hide');
+      expect(b.sleep).toBe(0);
+    }
+  });
+
+  it('does not always go where it set out to go', () => {
+    let changed = 0;
+    for (let s = 1; s <= 60; s++) {
+      const b = make(s);
+      b.hear(b.x, b.y - 80, 'pebble');
+      run(b, 0.45);
+      const first = b.target;
+      let turned = false;
+      run(b, 2.5, () => (turned ||= b.state === 'move' && b.target !== first && b.spot === null));
+      if (turned) changed++;
+    }
+    expect(changed).toBeGreaterThan(8);
+    expect(changed).toBeLessThan(55);
+  });
+
+  it('eats a lure once and the lure is gone', () => {
+    const b = make(6);
+    b.hunger = 0.6;
+    b.thirst = 0;
+    const lure: Spot = { id: 99, kind: 'lure', x: b.x + 200, y: 900 };
+    b.addLure(lure);
+    const ev: string[] = [];
+    run(b, 20, () => ev.push(...b.drain()));
+    expect(ev.filter((e) => e === 'lureEaten')).toHaveLength(1);
+    expect(b.spots).not.toContain(lure);
+  });
+});
+
+describe('levels', () => {
+  it('have unique creatures, water, food and enough cover', () => {
+    expect(new Set(SPECIES.map((s) => s.id)).size).toBe(LEVELS.length);
+    for (const l of LEVELS) {
+      const p = layout(l);
+      expect(p.filter((x) => x.kind === 'water')).toHaveLength(1);
+      expect(p.filter((x) => x.kind === 'food')).toHaveLength(1);
+      expect(p.filter((x) => x.kind === 'cover')).toHaveLength(7);
+      expect(layout(l)).toEqual(p);
+    }
+  });
+  it('only use cover big enough to hide in', () => {
+    for (const d of Object.values(COVERS).flat()) {
+      expect(d.w).toBeGreaterThanOrEqual(200);
+      expect(d.h).toBeGreaterThanOrEqual(200);
+    }
+  });
+  it('give one to three stars', () => {
+    const l = LEVELS[0];
+    expect(starsFor(l, 0, 0)).toBe(1);
+    expect(THEMES.map((x) => x.species.length)).toEqual(THEMES.map(() => PER));
+    expect(starsFor(l, l.darts, l.time)).toBe(3);
+  });
+});
+
+/** A good hunter, who never fires at a peeking or drinking creature, plays every level many times. Every level must be winnable, and later ones harder. */
+describe('balance', () => {
+  const DT = 1 / 30;
+  const play = (level: (typeof LEVELS)[number], seed: number, skill: number) => {
+    const rng = seeded(seed);
+    const b = new Brain(level.species.traits, layout(level).map(({ id, kind, x, y }) => ({ id, kind, x, y })), seeded(seed + 9999));
+    let darts = level.darts;
+    let wait = 1;
+    for (let time = 0; time < level.time; time += DT) {
+      b.update(DT);
+      if (b.state === 'caught') return { win: true, darts, left: level.time - time };
+      wait -= DT;
+      if (wait > 0 || darts === 0) continue;
+      if (b.safe || b.state === 'peek') continue;
+      if (b.hidden) {
+        if (rng() < DT / 7) {
+          b.hear(b.x, b.y - 80, 'pebble');
+          wait = 0.6;
+        }
+        continue;
+      }
+      darts--;
+      wait = 0.8 + rng() * 0.8;
+      const chance = skill * (b.weak ? 1 : b.running ? 0.35 / b.traits.speed : 0.65);
+      if (b.hop <= 0 && rng() < chance) b.hit(rng() < 0.25);
+      else b.hear(b.x + (rng() - 0.5) * 260, b.y - 80, 'dart');
+    }
+    return { win: false, darts, left: 0 };
+  };
+  it.each(THEMES.map((x) => x.id))('is fair for a good player: %s', (theme) => {
+    const rows = LEVELS.filter((l) => l.theme === theme).map((l) => {
+      const r = Array.from({ length: 150 }, (_, i) => play(l, i + 1, 0.8));
+      const wins = r.filter((x) => x.win);
+      return { name: l.species.name, win: wins.length / r.length, stars: wins.reduce((a, x) => a + starsFor(l, x.darts, x.left), 0) / wins.length };
+    });
+    console.log(rows.map((r) => `${r.name.padEnd(18)} win ${(r.win * 100).toFixed(0)}%  stars ${r.stars.toFixed(1)}`).join('\n'));
+    for (const r of rows) expect(r.win).toBeGreaterThan(0.12);
+    expect(rows[0].win).toBeGreaterThan(rows[PER - 1].win);
+  });
+});

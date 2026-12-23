@@ -1,0 +1,143 @@
+// Plays with real taps and drags, the way a player would, and checks what happens.
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+const server = await createServer({ logLevel: 'error' });
+await server.listen();
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio'] });
+const page = await browser.newPage({ viewport: { width: 1170, height: 540 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+let failed = 0;
+const check = (name, ok, info = '') => {
+  if (!ok) failed++;
+  console.log(ok ? 'PASS' : 'FAIL', name, info);
+};
+const at = (x, y) => page.mouse.click(x / 2, y / 2); // game units to screen pixels
+const scene = (s) => page.waitForFunction((k) => window.game?.scene.isActive(k), s, { timeout: 30000 });
+const hunt = (f) => page.evaluate(`(() => { const h = game.scene.getScene('Hunt'); const b = h.brain; const cam = h.cameras.main; return (${f})(h, b, cam); })()`);
+
+await page.goto('http://localhost:5199/');
+await scene('Menu');
+// Progress from version 0.3.0 must survive the change to eight levels per place.
+const old = await browser.newPage();
+await old.addInitScript(() => localStorage.setItem('CapacitorStorage.save1', JSON.stringify({ stars: [3, null, 2, 0, 0, 1], best: [900, null, 800, 0, 0, 700], points: 2400, caught: { mango: 1, hare: 1, rat: 1 }, muted: false, hints: [] })));
+await old.goto('http://localhost:5199/');
+await old.waitForFunction(() => window.game?.scene.isActive('Menu'));
+const kept = await old.evaluate(() => JSON.parse(localStorage.getItem('CapacitorStorage.save2')));
+check('old progress is kept', kept.stars.mango === 3 && kept.stars.hare === 2 && kept.stars.rat === 1 && !kept.stars.lemur && kept.points === 2400);
+await old.close();
+await page.waitForTimeout(500);
+await at(1170, 470);
+await scene('Map');
+await page.waitForTimeout(400);
+const zone = (i) => page.evaluate((k) => { const z = game.scene.getScene('Map').children.list.filter((o) => o.type === 'Container').flatMap((o) => o.list).filter((o) => o.type === 'Zone')[k]; const m = z.getWorldTransformMatrix(); return [m.tx, m.ty]; }, i);
+await at(...(await zone(2)));
+await page.waitForTimeout(400);
+const lv1 = await zone(0);
+check('locked level does not open', await page.evaluate(() => game.scene.isActive('Map')));
+await at(...lv1);
+await scene('Guide');
+check('guide opens before the first hunt and the hunt waits', await page.evaluate(() => game.scene.isPaused('Hunt') && game.scene.isPaused('Hud')));
+for (let i = 0; i < 5; i++) {
+  await page.waitForTimeout(250);
+  await at(1170 + 560, 540 + 385);
+}
+await page.waitForTimeout(500);
+check('hunt starts', await page.evaluate(() => game.scene.isActive('Hunt') && !game.scene.isActive('Guide')));
+
+const full = await hunt('(h) => h.darts');
+const x0 = await hunt('(h, b, cam) => { cam.scrollX = 600; return cam.scrollX; }');
+await page.mouse.move(700, 300);
+await page.mouse.down();
+await page.mouse.move(500, 300, { steps: 6 });
+await page.mouse.up();
+await page.waitForTimeout(500);
+const [x1, d1] = await hunt('(h, b, cam) => [cam.scrollX, h.darts]');
+check('drag looks around and fires nothing', x1 > x0 + 300 && d1 === full, `${x0} -> ${Math.round(x1)}, darts ${d1}`);
+
+// A creature in the open is hit; one behind cover is not.
+const pose = (state) => hunt(`(h, b, cam) => {
+  h.pan.v = 0;
+  const s = b.spots.find((q) => q.kind === '${{ drink: 'water', eat: 'food', hide: 'cover', peek: 'cover' }[state]}' && q.x > 700 && q.x < 2900);
+  Object.assign(b, { state: '${state}', spot: s, x: s.x, y: s.y, thirst: 1, hunger: 1, timer: 9, react: -1, hop: 0, dir: 1 });
+  cam.scrollX = s.x - 1100;
+}`);
+const chest = () => hunt('(h, b, cam) => [h.critter.x - cam.scrollX, h.critter.y - 62 * Math.abs(h.critter.scaleY) * 2]');
+await pose('drink');
+await page.waitForTimeout(600);
+await at(...(await chest()));
+await page.waitForTimeout(450);
+let r = await hunt('(h, b) => [b.sleep, h.darts, b.state]');
+check('dart bounces off a drinking creature', r[0] === 0 && r[1] === full - 1, r.join(' '));
+await pose('eat');
+await page.waitForTimeout(600);
+await at(...(await chest()));
+await page.waitForTimeout(450);
+r = await hunt('(h, b) => [b.sleep, h.darts, b.state]');
+check('dart hits an eating creature', r[0] > 0.5 && r[1] === full - 2, r.join(' '));
+await pose('hide');
+await page.waitForTimeout(700);
+const before = (await hunt('(h, b) => [b.sleep]'))[0];
+await at(...(await chest()));
+await page.waitForTimeout(300);
+r = await hunt('(h, b) => [b.sleep, h.darts]');
+check('cover blocks the dart', r[0] <= before && r[1] === full - 3, r.join(' '));
+
+await pose('peek');
+await page.waitForTimeout(700);
+const calm = (await hunt('(h, b) => [b.sleep]'))[0];
+await at(...(await hunt('(h, b, cam) => [h.critter.x - cam.scrollX, h.critter.y - 125 * Math.abs(h.critter.scaleY) * 2]')));
+await page.waitForTimeout(260);
+r = await hunt('(h, b) => [b.sleep, h.darts, b.state]');
+check('it ducks when fired at while peeking, and the dart is wasted', r[0] <= calm && r[1] === full - 4 && r[2] === 'hide', r.join(' '));
+
+await pose('hide');
+await page.waitForTimeout(300);
+await at(2340 - 120, 1080 - 122);
+check('pebble is picked up', (await hunt('(h) => h.tool')) === 'pebble');
+await at(1100, 700);
+await page.waitForTimeout(1300);
+r = await hunt('(h, b) => [b.state, h.darts]');
+check('pebble flushes it out for free', r[0] !== 'hide' && r[1] === full - 4, r.join(' '));
+
+await at(2340 - 300, 1080 - 122);
+await at(1100, 860);
+await page.waitForTimeout(300);
+check('lure is placed', await hunt("(h, b) => h.lures === 0 && b.spots.some((s) => s.kind === 'lure')"));
+
+await page.keyboard.press('Escape');
+await page.waitForTimeout(300);
+const t0 = await hunt('(h) => h.secondsLeft');
+await page.waitForTimeout(700);
+check('pause stops the clock', (await hunt('(h) => h.secondsLeft')) === t0);
+await at(1170, 508);
+await page.waitForTimeout(400);
+check('guide opens from pause', await page.evaluate(() => game.scene.isActive('Guide')));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+check('closing it returns to pause', await page.evaluate(() => !game.scene.isActive('Guide') && game.scene.isActive('Hud') && game.scene.isPaused('Hunt')));
+await at(1170, 370);
+await page.waitForTimeout(500);
+check('resume carries on', (await hunt('(h) => h.secondsLeft')) < t0);
+
+for (let i = 0; i < 8 && !(await hunt('(h) => h.over')); i++) {
+  await pose('eat');
+  await page.waitForTimeout(600);
+  await at(...(await chest()));
+  await page.waitForTimeout(500);
+}
+check('creature is caught', await hunt("(h, b) => h.over && b.state === 'caught'"));
+await page.waitForTimeout(4200);
+await page.screenshot({ path: `${process.argv[2] ?? 'shots'}/played.png` });
+const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('CapacitorStorage.save2')));
+check('trophy and points are saved', saved.caught.mango === 1 && saved.points > 500 && saved.stars.mango >= 1, `${saved.points} points, ${saved.stars.mango} stars`);
+await at(1170 + 60, 540 + 262);
+await page.waitForTimeout(1800);
+check('NEXT opens level 2', await hunt('(h) => h.level.index === 1 && !h.over'));
+const fps = await page.evaluate(() => Math.round(game.loop.actualFps));
+check('runs smoothly', fps >= 50, `${fps} fps`);
+check('no errors', !errors.length, errors.join(' | ').slice(0, 500));
+await browser.close();
+await server.close();
+process.exit(failed ? 1 : 0);

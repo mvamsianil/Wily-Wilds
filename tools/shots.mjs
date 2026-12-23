@@ -1,0 +1,62 @@
+// Opens the real game in Chrome, several pages at once, and saves screenshots. Usage: node tools/shots.mjs <folder> [name...]
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+import { mkdirSync } from 'node:fs';
+
+const [out = 'shots', ...only] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+const server = await createServer({ logLevel: 'error', server: { port: 5200 } });
+await server.listen();
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio'] });
+const all = {
+  menu: ['Menu', 0],
+  map: ['Map', 0],
+  trophies: ['Trophies', 0],
+  card: ['Trophies', 0, (g) => g.scene.getScene('Trophies').card(4)],
+  jungle: ['Hunt', 0, null, 3500],
+  city: ['Hunt', 11, null, 3500],
+  kitchen: ['Hunt', 17, null, 3500],
+  drink: ['Hunt', 5, (g) => { const h = g.scene.getScene('Hunt'); const b = h.brain; const w = b.spots.find((s) => s.kind === 'water'); Object.assign(b, { state: 'drink', spot: w, x: w.x, y: w.y, thirst: 0.95 }); h.cameras.main.scrollX = w.x - 900; }, 900],
+  drinkFootball: ['Hunt', 31, (g) => { const h = g.scene.getScene('Hunt'); const b = h.brain; const w = b.spots.find((s) => s.kind === 'water'); Object.assign(b, { state: 'drink', spot: w, x: w.x, y: w.y, thirst: 0.95 }); h.cameras.main.scrollX = w.x - 900; }, 900],
+  football: ['Hunt', 24, null, 1500],
+  football2: ['Hunt', 28, (g) => { const h = g.scene.getScene('Hunt'); h.cameras.main.scrollX = 1300; h.busWait = 0; h.brain.hear(h.brain.x, h.brain.y - 80, 'pebble'); }, 3600],
+  trophies2: ['Trophies', 0, (g) => { const s = g.scene.getScene('Trophies'); s.children.list.find((o) => o.type === 'Container' && o.list.length > 20).y = -300; }],
+  drinkCity: ['Hunt', 13, (g) => { const h = g.scene.getScene('Hunt'); const b = h.brain; const w = b.spots.find((s) => s.kind === 'water'); Object.assign(b, { state: 'drink', spot: w, x: w.x, y: w.y, thirst: 0.95 }); h.cameras.main.scrollX = w.x - 900; }, 900],
+  drinkKitchen: ['Hunt', 23, (g) => { const h = g.scene.getScene('Hunt'); const b = h.brain; const w = b.spots.find((s) => s.kind === 'water'); Object.assign(b, { state: 'drink', spot: w, x: w.x, y: w.y, thirst: 0.95 }); h.cameras.main.scrollX = w.x - 900; }, 900],
+  guide0: ['Menu', 0, (g) => { const m = g.scene.getScene('Menu'); m.scene.pause(); m.scene.launch('Guide', { from: 'Menu', page: 0 }); }, 1200],
+  guide1: ['Menu', 0, (g) => { const m = g.scene.getScene('Menu'); m.scene.pause(); m.scene.launch('Guide', { from: 'Menu', page: 1 }); }, 1200],
+  guide2: ['Menu', 0, (g) => { const m = g.scene.getScene('Menu'); m.scene.pause(); m.scene.launch('Guide', { from: 'Menu', page: 2 }); }, 1200],
+  guide3: ['Menu', 0, (g) => { const m = g.scene.getScene('Menu'); m.scene.pause(); m.scene.launch('Guide', { from: 'Menu', page: 3 }); }, 1200],
+  guide4: ['Menu', 0, (g) => { const m = g.scene.getScene('Menu'); m.scene.pause(); m.scene.launch('Guide', { from: 'Menu', page: 4 }); }, 1200],
+  peek: ['Hunt', 9, (g) => { const h = g.scene.getScene('Hunt'); const b = h.brain; const q = b.spots.find((s) => h.props.find((p) => p.p.id === s.id)?.p.def.peek === 'top' && s.kind === 'cover' && s.x > 800); Object.assign(b, { state: 'peek', spot: q, x: q.x, y: q.y, timer: 9 }); h.cameras.main.scrollX = q.x - 900; }, 900],
+  pause: ['Hunt', 1, (g) => g.scene.getScene('Hud').pause()],
+  run: ['Hunt', 15, (g) => { const h = g.scene.getScene('Hunt'); h.brain.hear(h.brain.x, h.brain.y - 80, 'pebble'); }, 700],
+  win: ['Hunt', 7, (g) => { const h = g.scene.getScene('Hunt'); for (let i = 0; i < 6; i++) h.brain.hit(true); }, 5200],
+  lose: ['Hunt', 19, (g) => { g.scene.getScene('Hunt').clockLeft = 0.1; }, 2500],
+};
+const save = JSON.stringify({ stars: [3, 2, 3, 1, 2, 3, 1], best: [1500, 1200, 2300, 1900, 3100, 900, 800], points: 9200, caught: { mango: 3, lemur: 1, hare: 2, fox: 1, jaguar: 1, rat: 2, cat: 1, pup: 1, koala: 1, weasel: 1, badger: 1, lion: 1 }, muted: true, hints: ['look', 'tap', 'needs', 'tools', 'guide', 'safe', 'weak'] });
+// Four at a time: quick, without starving the games of frames.
+const queue = Object.entries(all).filter(([n]) => !only.length || only.includes(n));
+const worker = async () => {
+  while (queue.length) {
+    const [name, [scene, level, act, wait = 800]] = queue.shift();
+    const page = await browser.newPage({ viewport: { width: 1170, height: 540 } });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    await page.addInitScript((s) => localStorage.setItem('CapacitorStorage.save1', s), save);
+    await page.goto(`http://localhost:5200/?scene=${scene}&level=${level}`);
+    await page.waitForFunction((s) => window.game?.scene.isActive(s) && (s !== 'Hunt' || window.game.scene.isActive('Hud')), scene, { timeout: 45000 }).catch((e) => errors.push(e.message));
+    await page.waitForTimeout(500);
+    if (act) await page.evaluate(`(${act})(window.game)`).catch((e) => errors.push(e.message));
+    await page.waitForTimeout(wait);
+    await page.screenshot({ path: `${out}/${name}.png` });
+    const fps = await page.evaluate(() => Math.round(window.game?.loop.actualFps ?? 0));
+    console.log(name.padEnd(9), errors.length ? 'ERRORS ' + errors.join(' | ').slice(0, 600) : 'ok', `${fps} fps`);
+    await page.close();
+  }
+};
+await Promise.all([1, 2, 3, 4].map(worker));
+await browser.close();
+await server.close();
+process.exit(0);

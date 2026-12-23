@@ -9,13 +9,14 @@ interface Save {
   points: number;
   caught: Record<string, number>;
   muted: boolean;
+  vibrate: boolean;
   hints: string[];
 }
 const KEY = 'save2';
 /** Up to version 0.3.0 stars were stored by level number, in this order. */
 const OLD = 'mango lemur hare fox jaguar rat cat raccoon squirrel neon mouse hamster hedgehog glider truffle pup koala weasel badger lion'.split(' ');
 const byId = (list: (number | null)[] = []) => Object.fromEntries(list.flatMap((v, i) => (v && OLD[i] ? [[OLD[i], v]] : [])));
-export const save: Save = { stars: {}, best: {}, points: 0, caught: {}, muted: false, hints: [] };
+export const save: Save = { stars: {}, best: {}, points: 0, caught: {}, muted: false, vibrate: true, hints: [] };
 
 export async function load() {
   try {

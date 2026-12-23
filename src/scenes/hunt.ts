@@ -17,8 +17,6 @@ interface Prop {
   p: Placed;
   img: Phaser.GameObjects.Image;
 }
-/** Where the creature stands at open spots, so that it reaches over them. */
-const STAND: Record<string, [number, number]> = { pond: [-60, -62], hydrant: [-120, -20], saucer: [-50, -46], fruit: [-90, -8], donuts: [-95, -8], cheese: [-95, -8], sprinkler: [-110, -18], popcorn: [-92, -8] };
 const DRAG = 16;
 
 export class Hunt extends Phaser.Scene {
@@ -79,7 +77,7 @@ export class Hunt extends Phaser.Scene {
     this.add.image(0, 0, `${theme}-far`).setOrigin(0).setScrollFactor(FAR.scroll, 0).setDepth(0);
     this.add.image(0, 0, `${theme}-mid`).setOrigin(0).setScrollFactor(MID.scroll, 0).setDepth(1);
     this.add.image(0, HORIZON, `${theme}-ground`).setOrigin(0).setDepth(2);
-    if (theme !== 'city')
+    if (themeOf(theme).air !== 'street')
       for (let i = 0; i < 5; i++) {
         const ray = this.add.image(250 + i * 780, -60, 'ray').setOrigin(0.5, 0).setAngle(16).setScale(1.5, 1).setAlpha(0.16).setTint(look.haze).setBlendMode('ADD').setDepth(1500).setScrollFactor(0.85, 0);
         this.tweens.add({ targets: ray, alpha: 0.06, duration: 2600 + i * 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -91,7 +89,7 @@ export class Hunt extends Phaser.Scene {
         .image(p.x, p.y, p.def.key)
         .setOrigin(0.5, (p.def.h + PAD) / (p.def.h + PAD * 2))
         .setScale(s)
-        .setFlipX(p.flip && !['cart', 'kiosk', 'booth', 'jar', 'milk', 'dumpster', 'dugout', 'adboard', 'scoreboard', 'drum', 'kitbag'].includes(p.def.key))
+        .setFlipX(p.flip && !p.def.text)
         .setDepth(p.y);
       return { p, img };
     });
@@ -103,7 +101,7 @@ export class Hunt extends Phaser.Scene {
     this.bubbleIcon = this.add.image(0, -10, 'i-water').setScale(0.68);
     this.bubble = this.add.container(0, 0, [this.add.image(0, 0, 'thought'), this.bubbleIcon]).setDepth(2000).setVisible(false);
 
-    this.leaves = this.add.particles(0, 0, theme === 'jungle' ? 'leafbit' : 'dot', { speed: { min: 60, max: 260 }, angle: { min: 200, max: 340 }, gravityY: 500, rotate: { min: 0, max: 360 }, lifespan: 800, scale: { start: theme === 'jungle' ? 0.9 : 0.6, end: 0.2 }, alpha: { start: 1, end: 0 }, tint: { jungle: [0x63b54c, 0xa6d45c, 0x2f8a4a], city: [0xd9c6d6, 0xfff0d0], kitchen: [0xffe7b8, 0xffffff], football: [0xb5ec7a, 0x4fb84a, 0xffffff] }[theme], emitting: false }).setDepth(1900);
+    this.leaves = this.add.particles(0, 0, theme === 'jungle' ? 'leafbit' : 'dot', { speed: { min: 60, max: 260 }, angle: { min: 200, max: 340 }, gravityY: 500, rotate: { min: 0, max: 360 }, lifespan: 800, scale: { start: theme === 'jungle' ? 0.9 : 0.6, end: 0.2 }, alpha: { start: 1, end: 0 }, tint: look.bits, emitting: false }).setDepth(1900);
     this.dust = this.add.particles(0, 0, 'dot', { speed: { min: 10, max: 70 }, angle: { min: 190, max: 350 }, lifespan: 520, scale: { start: 0.9, end: 1.8 }, alpha: { start: 0.38, end: 0 }, tint: 0xf3e3c4, emitting: false }).setDepth(5);
     this.add.particles(0, 0, 'dot', { x: { min: 0, max: WORLD_W }, y: { min: 150, max: 950 }, scale: { min: 0.1, max: 0.4 }, alpha: { start: 0.65, end: 0 }, lifespan: 6000, speedX: { min: -18, max: 18 }, speedY: { min: -26, max: -4 }, frequency: 90, tint: look.dust, blendMode: 'ADD' }).setDepth(1800);
     this.add.image(w / 2, 0, `${theme}-front`).setOrigin(0.5, 0).setScrollFactor(0).setDepth(2500);
@@ -126,14 +124,14 @@ export class Hunt extends Phaser.Scene {
       this.game.events.off('relayout', relayout);
       ambience(null);
     });
-    ambience(theme);
+    ambience(themeOf(theme).air);
     this.scene.launch('Hud', { hunt: this });
 
     if (once('guide')) this.time.delayedCall(350, () => this.hud.guide());
     this.time.delayedCall(700, () => {
       this.hint('look', `Something is hiding here. Drag to look around ${themeOf(theme).name}.`);
-      this.hint('tap', 'Tap to fire a sleep dart. If it peeks out, wait: it ducks when you fire.');
-      this.hint('needs', 'Watch its energy, water and food bars. When one runs low, it must come out.');
+      this.hint('tap', 'Tap to fire a sleep dart. You only get a few.');
+      this.hint('needs', 'Watch its energy, water and food bars. When one runs low, it has to do something about it.');
       this.hint('tools', 'Throw a pebble to flush it out without using a dart, or place a lure.');
     });
   }
@@ -220,8 +218,7 @@ export class Hunt extends Phaser.Scene {
       // The dart bounces off, and the noise sends it running.
       this.brain.hit(false);
       this.streak = 0;
-      this.pop(x, y - 60, 'Safe while drinking!', '#8fe9ff', 50);
-      sfx.thud(this.panOf(x));
+      sfx.clink(this.panOf(x));
       this.tweens.add({ targets: this.shield, scale: this.shield.scale * 1.18, duration: 90, yoyo: true });
       this.tweens.add({ targets: dart, x: x + (x < this.critter.x ? -170 : 170), y: y + 150, angle: '+=400', alpha: 0, duration: 520, onComplete: () => dart.destroy() });
       return;
@@ -247,8 +244,7 @@ export class Hunt extends Phaser.Scene {
     if (prop) this.shake(prop, x, y, 12);
     else this.dust.emitParticleAt(x, y, 5);
     this.tweens.add({ targets: dart, alpha: 0, delay: 1200, duration: 400, onComplete: () => dart.destroy() });
-    if (ducked) this.hint('duck', 'It saw that coming! Never fire while it peeks out. Wait until it leaves its cover.');
-    else this.brain.hear(x, y, 'dart');
+    if (!ducked) this.brain.hear(x, y, 'dart');
   }
 
   private throwPebble(x: number, y: number) {
@@ -318,7 +314,7 @@ export class Hunt extends Phaser.Scene {
     for (const e of b.drain()) {
       if (e === 'dodge') this.pop(b.x, b.y - 260, 'Dodged!', '#8fe9ff', 44);
       else if (e === 'exhausted') {
-        this.hint('weak', 'It is exhausted! Darts count for much more while it rests or eats.');
+        this.hint('weak', 'It is exhausted! Darts count for much more while it catches its breath.');
       } else if (e === 'lureEaten') {
         for (const [id, img] of this.lureImgs)
           if (!b.spots.some((s) => s.id === id)) {
@@ -348,7 +344,7 @@ export class Hunt extends Phaser.Scene {
       if (q.p.def.peek === 'top') oy = -(q.p.def.h - 88) * s;
       else ox = b.peekSide * (q.p.def.key === 'tree' ? 128 : q.p.def.w / 2 + 22) * s;
     } else if (b.state === 'drink' || b.state === 'eat') {
-      const [a, z] = q ? STAND[q.p.def.key] : [-70, -4];
+      const [a, z] = q?.p.def.stand ?? [-70, -4];
       ox = a * s * b.dir;
       oy = z * s;
     }
@@ -366,7 +362,6 @@ export class Hunt extends Phaser.Scene {
     this.shield.alpha = clamp(this.shield.alpha + (b.safe ? dt : -dt) * 5);
     this.shield.setVisible(this.shield.alpha > 0).setPosition(c.x + 14 * s * b.dir, c.y - 88 * s).setDepth(c.depth + 0.5);
     if (!this.tweens.isTweening(this.shield)) this.shield.setScale(0.74 * s);
-    if (b.safe) this.hint('safe', 'It is safe while it drinks. Get ready and fire when it walks away.');
 
     const need = b.need;
     this.bubble.setVisible(!!need && (b.weak || b.safe));
@@ -399,7 +394,7 @@ export class Hunt extends Phaser.Scene {
       if (this.busWait > 0) return;
       const right = Math.random() < 0.5;
       this.bus = this.add.image(right ? -500 : WORLD_W + 500, 1066, def.key).setOrigin(0.5, (def.h + PAD) / (def.h + PAD * 2)).setFlipX(!right).setDepth(1300);
-      this.bus.setData('v', (right ? 1 : -1) * (def.key === 'bus' ? 640 : 420));
+      this.bus.setData('v', (right ? 1 : -1) * (def.w > 600 ? 640 : 420));
       (def.key === 'bus' ? sfx.horn : sfx.motor)(right ? -0.8 : 0.8);
       return;
     }

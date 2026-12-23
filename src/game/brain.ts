@@ -74,13 +74,13 @@ export class Brain {
     this.hunger = 0.1 + rng() * 0.25;
   }
 
-  /** Resting or eating: darts work better now. */
+  /** Out of breath: darts work better now. */
   get weak() {
-    return this.state === 'pant' || this.state === 'eat';
+    return this.state === 'pant';
   }
-  /** Water is a truce: it stands wide open there, so catching it would be too easy. */
+  /** Protected at water and food (lures too): it stands wide open there, so catching it would be too easy. */
   get safe() {
-    return this.state === 'drink';
+    return this.state === 'drink' || this.state === 'eat';
   }
   get hidden() {
     return this.state === 'hide';

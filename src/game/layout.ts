@@ -1,4 +1,5 @@
 import type { Spot } from './brain';
+import { PLACES } from '../places';
 import type { Level, ThemeId } from './data';
 import { LANES, WORLD_W, seeded } from './world';
 
@@ -8,6 +9,10 @@ export interface PropDef {
   h: number;
   /** Tall things are peeked around, low things are peeked over. */
   peek: 'side' | 'top';
+  /** Where the creature stands to drink or eat, so that it reaches over it. */
+  stand?: [number, number];
+  /** Has writing on it, so it is never mirrored. */
+  text?: boolean;
 }
 
 /** Every cover must be big enough to hide a crouching creature completely. */
@@ -22,34 +27,34 @@ export const COVERS: Record<ThemeId, PropDef[]> = {
   ],
   city: [
     { key: 'car', w: 460, h: 205, peek: 'top' },
-    { key: 'cart', w: 330, h: 390, peek: 'side' },
-    { key: 'dumpster', w: 320, h: 225, peek: 'top' },
-    { key: 'booth', w: 200, h: 400, peek: 'side' },
+    { key: 'cart', w: 330, h: 390, peek: 'side', text: true },
+    { key: 'dumpster', w: 320, h: 225, peek: 'top', text: true },
+    { key: 'booth', w: 200, h: 400, peek: 'side', text: true },
     { key: 'hedge', w: 350, h: 215, peek: 'top' },
-    { key: 'kiosk', w: 340, h: 370, peek: 'side' },
+    { key: 'kiosk', w: 340, h: 370, peek: 'side', text: true },
   ],
   kitchen: [
     { key: 'kettle', w: 300, h: 290, peek: 'side' },
     { key: 'toaster', w: 310, h: 225, peek: 'top' },
-    { key: 'jar', w: 210, h: 310, peek: 'side' },
+    { key: 'jar', w: 210, h: 310, peek: 'side', text: true },
     { key: 'pot', w: 370, h: 240, peek: 'top' },
     { key: 'bread', w: 360, h: 210, peek: 'top' },
-    { key: 'milk', w: 200, h: 350, peek: 'side' },
+    { key: 'milk', w: 200, h: 350, peek: 'side', text: true },
   ],
   football: [
-    { key: 'dugout', w: 440, h: 265, peek: 'top' },
+    { key: 'dugout', w: 440, h: 265, peek: 'top', text: true },
     { key: 'ballcart', w: 310, h: 245, peek: 'top' },
-    { key: 'adboard', w: 420, h: 205, peek: 'top' },
-    { key: 'scoreboard', w: 330, h: 390, peek: 'side' },
-    { key: 'drum', w: 270, h: 250, peek: 'side' },
-    { key: 'kitbag', w: 380, h: 210, peek: 'top' },
+    { key: 'adboard', w: 420, h: 205, peek: 'top', text: true },
+    { key: 'scoreboard', w: 330, h: 390, peek: 'side', text: true },
+    { key: 'drum', w: 270, h: 250, peek: 'side', text: true },
+    { key: 'kitbag', w: 380, h: 210, peek: 'top', text: true },
   ],
 };
 export const OPEN: Record<ThemeId, { water: PropDef; food: PropDef }> = {
-  jungle: { water: { key: 'pond', w: 360, h: 100, peek: 'top' }, food: { key: 'fruit', w: 190, h: 90, peek: 'top' } },
-  city: { water: { key: 'hydrant', w: 260, h: 170, peek: 'top' }, food: { key: 'donuts', w: 200, h: 90, peek: 'top' } },
-  kitchen: { water: { key: 'saucer', w: 280, h: 80, peek: 'top' }, food: { key: 'cheese', w: 190, h: 110, peek: 'top' } },
-  football: { water: { key: 'sprinkler', w: 300, h: 150, peek: 'top' }, food: { key: 'popcorn', w: 170, h: 140, peek: 'top' } },
+  jungle: { water: { key: 'pond', w: 360, h: 100, peek: 'top', stand: [-60, -62] }, food: { key: 'fruit', w: 190, h: 90, peek: 'top', stand: [-90, -8] } },
+  city: { water: { key: 'hydrant', w: 260, h: 170, peek: 'top', stand: [-120, -20] }, food: { key: 'donuts', w: 200, h: 90, peek: 'top', stand: [-95, -8] } },
+  kitchen: { water: { key: 'saucer', w: 280, h: 80, peek: 'top', stand: [-50, -46] }, food: { key: 'cheese', w: 190, h: 110, peek: 'top', stand: [-95, -8] } },
+  football: { water: { key: 'sprinkler', w: 300, h: 150, peek: 'top', stand: [-110, -18] }, food: { key: 'popcorn', w: 170, h: 140, peek: 'top', stand: [-92, -8] } },
 };
 
 /** Something big that drives past now and then and blocks the shot. */
@@ -61,6 +66,12 @@ export const MOVERS: Partial<Record<ThemeId, PropDef>> = {
 export interface Placed extends Spot {
   def: PropDef;
   flip: boolean;
+}
+
+for (const p of PLACES) {
+  COVERS[p.id] = p.covers;
+  OPEN[p.id] = { water: p.water, food: p.food };
+  if (p.mover) MOVERS[p.id] = p.mover;
 }
 
 /** Same level number, same scene. Water and food always stand in the open, between hiding places. */

@@ -60,7 +60,7 @@ export class Guide extends Phaser.Scene {
             this.critter('hare', 'run', x, y + 118);
             this.pic('reticle', x + 10, y - 6, 1.1);
           } },
-          { head: 'Catch it', text: 'Each hit fills the purple sleep bar. It wakes up slowly, so hit it again soon.', draw: (x, y) => {
+          { head: 'Catch it', text: 'Hits fill the purple sleep bar, on the head even more. It wakes up slowly, so hurry.', draw: (x, y) => {
             this.critter('fox', 'sleep', x, y + 90, 0.42);
             this.pic('bubble', x, y, 0.68);
           } },
@@ -69,26 +69,9 @@ export class Guide extends Phaser.Scene {
       {
         name: 'WHAT IT NEEDS',
         cards: [
-          { head: 'Energy', text: 'Running tires it. When it is worn out, it stops in the open to catch its breath.', draw: (x, y) => void this.pic('i-energy', x, y, 2) },
-          { head: 'Water', text: 'It gets thirsty and must go to the water. A thirsty creature stays tired.', draw: (x, y) => void this.pic('i-water', x, y, 2) },
-          { head: 'Food', text: 'It gets hungry and comes out to eat. Watch the three small bars at the top left.', draw: (x, y) => void this.pic('i-food', x, y, 2) },
-        ],
-      },
-      {
-        name: 'WHEN TO FIRE',
-        cards: [
-          { head: 'Best: resting or eating', text: 'Darts count for much more now. Hits on the head count extra too.', draw: (x, y) => {
-            this.critter('mango', 'pant', x - 20, y + 118);
-            this.pic('i-rest', x + 120, y - 90, 0.8);
-          } },
-          { head: 'Never: drinking', text: 'It is safe at the water, and darts bounce off. Fire when it walks away.', draw: (x, y) => {
-            this.critter('raccoon', 'dip', x, y + 90, 0.42);
-            this.pic('bubble', x, y, 0.74).setTint(0x8fe9ff);
-          } },
-          { head: 'Never: peeking', text: 'It sees your dart, ducks, and the dart is wasted. Wait until it leaves its cover.', draw: (x, y) => {
-            this.critter('cat', 'stand', x, y + 78, 0.5);
-            this.pic('bush', x, y + 62, 0.72);
-          } },
+          { head: 'Energy', text: 'Running tires it. When it is worn out, it has to stop and catch its breath.', draw: (x, y) => void this.pic('i-energy', x, y, 2) },
+          { head: 'Water', text: 'It gets thirsty and goes to the water. A thirsty creature stays tired.', draw: (x, y) => void this.pic('i-water', x, y, 2) },
+          { head: 'Food', text: 'It gets hungry too. Watch the three small bars at the top left.', draw: (x, y) => void this.pic('i-food', x, y, 2) },
         ],
       },
       {
@@ -136,7 +119,7 @@ export class Guide extends Phaser.Scene {
       label(this, x, h / 2 + 46, card.head, 38, '#ffc13d');
       label(this, x, h / 2 + 84, card.text, 32, '#fff6e0', 415).setOrigin(0.5, 0);
     });
-    all.forEach((_, i) => this.add.circle(w / 2 + (i - 2) * 42, h / 2 + 390, i === this.page ? 13 : 8, i === this.page ? C.amber : 0x6a63a0));
+    all.forEach((_, i) => this.add.circle(w / 2 + (i - (all.length - 1) / 2) * 42, h / 2 + 390, i === this.page ? 13 : 8, i === this.page ? C.amber : 0x6a63a0));
     const last = this.page === all.length - 1;
     if (this.page) new Button(this, w / 2 - 560, h / 2 + 385, { w: 300, h: 100, text: 'BACK', color: C.edge }, () => this.turn(-1));
     else new Button(this, w / 2 - 560, h / 2 + 385, { w: 300, h: 100, text: 'SKIP', color: C.edge }, () => this.close());

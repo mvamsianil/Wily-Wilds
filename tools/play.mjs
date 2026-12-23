@@ -59,8 +59,8 @@ check('drag looks around and fires nothing', x1 > x0 + 300 && d1 === full, `${x0
 // A creature in the open is hit; one behind cover is not.
 const pose = (state) => hunt(`(h, b, cam) => {
   h.pan.v = 0;
-  const s = b.spots.find((q) => q.kind === '${{ drink: 'water', eat: 'food', hide: 'cover', peek: 'cover' }[state]}' && q.x > 700 && q.x < 2900);
-  Object.assign(b, { state: '${state}', spot: s, x: s.x, y: s.y, thirst: 1, hunger: 1, timer: 9, react: -1, hop: 0, dir: 1 });
+  const s = b.spots.find((q) => q.kind === '${{ drink: 'water', eat: 'food', pant: 'food', hide: 'cover', peek: 'cover' }[state]}' && q.x > 700 && q.x < 2900);
+  Object.assign(b, { state: '${state}', spot: s, x: s.x - ${state === 'pant' ? 230 : 0}, y: s.y, thirst: 1, hunger: 1, timer: 9, react: -1, hop: 0, dir: 1 });
   cam.scrollX = s.x - 1100;
 }`);
 const chest = () => hunt('(h, b, cam) => [h.critter.x - cam.scrollX, h.critter.y - 62 * Math.abs(h.critter.scaleY) * 2]');
@@ -70,12 +70,19 @@ await at(...(await chest()));
 await page.waitForTimeout(450);
 let r = await hunt('(h, b) => [b.sleep, h.darts, b.state]');
 check('dart bounces off a drinking creature', r[0] === 0 && r[1] === full - 1, r.join(' '));
+await hunt('(h) => { h.darts++; }');
 await pose('eat');
 await page.waitForTimeout(600);
 await at(...(await chest()));
 await page.waitForTimeout(450);
 r = await hunt('(h, b) => [b.sleep, h.darts, b.state]');
-check('dart hits an eating creature', r[0] > 0.5 && r[1] === full - 2, r.join(' '));
+check('dart bounces off an eating creature', r[0] === 0 && r[1] === full - 1, r.join(' '));
+await pose('pant');
+await page.waitForTimeout(600);
+await at(...(await chest()));
+await page.waitForTimeout(450);
+r = await hunt('(h, b) => [b.sleep, h.darts, b.state]');
+check('dart hits a creature that is out of breath', r[0] > 0.4 && r[1] === full - 2, r.join(' '));
 await pose('hide');
 await page.waitForTimeout(700);
 const before = (await hunt('(h, b) => [b.sleep]'))[0];
@@ -111,6 +118,16 @@ await page.waitForTimeout(300);
 const t0 = await hunt('(h) => h.secondsLeft');
 await page.waitForTimeout(700);
 check('pause stops the clock', (await hunt('(h) => h.secondsLeft')) === t0);
+const flags = () => page.evaluate(() => { const s = JSON.parse(localStorage.getItem('CapacitorStorage.save2')); return [s.muted, s.vibrate]; });
+await at(1170 - 235, 240);
+await at(1170 + 235, 240);
+await page.waitForTimeout(300);
+const off = await flags();
+await at(1170 - 235, 240);
+await at(1170 + 235, 240);
+await page.waitForTimeout(300);
+const on = await flags();
+check('sound and vibration can be switched in the pause menu', off[0] !== on[0] && off[1] === false && on[1] === true, `${off} / ${on}`);
 await at(1170, 508);
 await page.waitForTimeout(400);
 check('guide opens from pause', await page.evaluate(() => game.scene.isActive('Guide')));
@@ -122,7 +139,7 @@ await page.waitForTimeout(500);
 check('resume carries on', (await hunt('(h) => h.secondsLeft')) < t0);
 
 for (let i = 0; i < 8 && !(await hunt('(h) => h.over')); i++) {
-  await pose('eat');
+  await pose('pant');
   await page.waitForTimeout(600);
   await at(...(await chest()));
   await page.waitForTimeout(500);

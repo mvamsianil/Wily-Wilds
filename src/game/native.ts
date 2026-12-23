@@ -3,11 +3,12 @@ import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import type Phaser from 'phaser';
 import { resume, suspend } from './audio';
+import { save } from './store';
 
 const native = Capacitor.isNativePlatform();
 const STYLE = { light: ImpactStyle.Light, medium: ImpactStyle.Medium, heavy: ImpactStyle.Heavy };
 export function buzz(s: keyof typeof STYLE) {
-  if (native) void Haptics.impact({ style: STYLE[s] }).catch(() => {});
+  if (native && save.vibrate) void Haptics.impact({ style: STYLE[s] }).catch(() => {});
 }
 
 /** Connects the phone's back button and app switching to the game. */

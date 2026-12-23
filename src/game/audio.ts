@@ -1,4 +1,4 @@
-import type { ThemeId } from './data';
+import type { Air } from './data';
 import { save } from './store';
 
 /** All sounds are synthesized, so there are no audio files to license or download. */
@@ -78,6 +78,7 @@ export const sfx = {
   pant: (pan = 0) => [0, 0.32, 0.64].forEach((d) => hiss(1300, 0.2, 0.24, 2, d, pan)),
   slurp: (pan = 0) => [0, 0.16, 0.32].forEach((d) => tone(330, 760, 0.1, 0.18, 'sine', d, pan)),
   munch: (pan = 0) => [0, 0.17, 0.34].forEach((d) => hiss(900, 0.08, 0.32, 1.5, d, pan)),
+  clink: (pan = 0) => [1900, 2850].forEach((f) => tone(f, f * 0.96, 0.22, 0.12, 'sine', 0, pan)),
   toss: () => hiss(900, 0.22, 0.2, 0.6),
   horn: (pan = 0) => [392, 494].forEach((f) => tone(f, f, 0.45, 0.07, 'sawtooth', 0, pan)),
   motor: (pan = 0) => tone(70, 95, 1.1, 0.12, 'sawtooth', 0, pan),
@@ -87,33 +88,37 @@ export const sfx = {
 };
 
 /** A quiet bed of sound for each place. */
-export function ambience(theme: ThemeId | null) {
+export function ambience(air: Air | null) {
   ambient?.stop();
   ambient = null;
-  if (!ctx || !theme) return;
+  if (!ctx || !air) return;
   const s = ctx.createBufferSource();
   s.buffer = noiseBuf;
   s.loop = true;
   const f = ctx.createBiquadFilter();
   f.type = 'lowpass';
-  f.frequency.value = { jungle: 700, city: 260, kitchen: 150, football: 620 }[theme];
+  f.frequency.value = { nature: 700, street: 260, room: 150, crowd: 620, sea: 480, wind: 900, space: 110 }[air];
   const g = ctx.createGain();
-  g.gain.value = { jungle: 0.035, city: 0.1, kitchen: 0.12, football: 0.06 }[theme];
+  g.gain.value = { nature: 0.035, street: 0.1, room: 0.12, crowd: 0.06, sea: 0.09, wind: 0.035, space: 0.2 }[air];
   s.connect(f).connect(g).connect(out);
   s.start();
   const timer = setInterval(() => {
     if (ctx?.state !== 'running') return;
     const pan = Math.random() * 1.6 - 0.8;
-    if (theme === 'jungle') {
+    if (air === 'nature') {
       const b = 1900 + Math.random() * 1700;
       for (let i = 0; i < 2 + Math.random() * 3; i++) tone(b, b * (Math.random() < 0.5 ? 1.3 : 0.8), 0.09, 0.045, 'sine', i * 0.13, pan);
-    } else if (theme === 'city') {
+    } else if (air === 'street') {
       if (Math.random() < 0.4) tone(330, 325, 0.3, 0.018, 'sawtooth', 0, pan);
-    } else if (theme === 'football') {
+    } else if (air === 'crowd') {
       // Clapping, and now and then a cheer
       if (Math.random() < 0.5) for (let i = 0; i < 5; i++) hiss(1500, 0.05, 0.05, 1.2, i * 0.19 + (i > 1 ? 0.1 : 0), pan);
       else hiss(900, 1.6, 0.05, 0.8, 0, pan);
-    } else for (const d of [0, 0.5]) tone(1900 - d * 500, 1500, 0.03, 0.05, 'square', d, 0.4);
+    } else if (air === 'sea' || air === 'wind') {
+      hiss(air === 'sea' ? 600 : 1100, 2, air === 'sea' ? 0.07 : 0.04, air === 'sea' ? 0.6 : 3, 0, pan);
+      if (air === 'sea' && Math.random() < 0.4) [0, 0.25].forEach((d) => tone(1500, 1050, 0.2, 0.03, 'sine', d, pan));
+    } else if (air === 'space') tone(300 + Math.random() * 900, 500, 0.5, 0.02, 'sine', 0, pan);
+    else for (const d of [0, 0.5]) tone(1900 - d * 500, 1500, 0.03, 0.05, 'square', d, 0.4);
   }, 2300);
   ambient = {
     stop: () => {

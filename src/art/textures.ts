@@ -26,6 +26,8 @@ export function critterTextures(scene: Scene, id: string) {
   for (const m of MOODS) p('head', `-${m}`, (c) => paintHead(c, s, m));
 }
 
+/** Creatures in the menu and the guide are always ready. The others are painted when they are needed. */
+export const CAST = ['mango', 'fox', 'raccoon', 'hamster', 'jaguar', 'hare', 'cat'];
 /** Frees every creature except the ones listed. */
 export function dropCritters(scene: Scene, keep: string[]) {
   for (const { id } of SPECIES)
@@ -42,10 +44,15 @@ export function propTexture(scene: Scene, key: string, w: number, h: number) {
   });
 }
 
-/** Backdrops are large, so only one theme is kept in memory. */
+/** Only one place is kept in memory: its backdrop and its props. */
 export function themeTextures(scene: Scene, id: ThemeId) {
   const b = BACKDROPS[id];
-  for (const other of Object.keys(BACKDROPS)) if (other !== id) for (const l of ['far', 'mid', 'ground']) if (scene.textures.exists(`${other}-${l}`)) scene.textures.remove(`${other}-${l}`);
+  const drop = (key: string) => scene.textures.exists(key) && scene.textures.remove(key);
+  for (const other of Object.keys(BACKDROPS)) {
+    if (other === id) continue;
+    for (const l of ['far', 'mid', 'ground', 'front']) drop(`${other}-${l}`);
+    for (const d of [...COVERS[other], OPEN[other].water, OPEN[other].food, MOVERS[other]]) if (d && d.key !== 'bush') drop(d.key); // the guide shows the bush in every place
+  }
   make(scene, `${id}-far`, FAR.w, 760, b.far);
   make(scene, `${id}-mid`, MID.w, 760, b.mid);
   make(scene, `${id}-ground`, WORLD_W, VIEW_H - HORIZON, b.ground);
@@ -207,6 +214,14 @@ export function uiTextures(scene: Scene) {
     line(c, [[66, 38], [86, 58]], '#ff7a6b', 8);
     line(c, [[86, 38], [66, 58]], '#ff7a6b', 8);
   });
+  for (const on of [true, false])
+    icon(scene, on ? 'vibrate' : 'still', (c) => {
+      box(c, 32, 14, 32, 68, 8, '#fff6e0');
+      box(c, 38, 23, 20, 42, 3, '#4b4488');
+      ell(c, 48, 74, 4, 4, '#4b4488');
+      if (on) for (const s of [-1, 1]) for (const [d, h] of [[25, 17], [36, 9]]) line(c, [[48 + s * d, 48 - h], [48 + s * d, 48 + h]], '#fff6e0', 6);
+      else line(c, [[16, 80], [80, 16]], '#ff7a6b', 9);
+    });
   icon(scene, 'lock', (c) => {
     c.beginPath();
     c.arc(48, 40, 18, Math.PI, 0);

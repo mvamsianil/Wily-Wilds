@@ -1,4 +1,6 @@
 import type { Rng } from '../game/world';
+import { PLACES } from '../places';
+import { wheel } from './shared';
 import { alpha, ball, blob, box, curve, darker, ell, foliage, grain, hgrad, leaf, lighter, line, mix, poly, sign, vgrad, type Ctx } from './paint';
 
 /** Every prop stands on the bottom edge of its w x h canvas. */
@@ -6,11 +8,6 @@ export type Painter = (c: Ctx, w: number, h: number, r: Rng) => void;
 
 const tufts = (c: Ctx, r: Rng, x0: number, x1: number, y: number, n: number, col: string, len = 40) => {
   for (let i = 0; i < n; i++) leaf(c, x0 + ((x1 - x0) * i) / (n - 1), y, len * (0.6 + r() * 0.6), 8, -Math.PI / 2 + (r() - 0.5) * 1.1, mix(col, r() < 0.5 ? '#0f3a2a' : '#d9ef7a', r() * 0.35));
-};
-const wheel = (c: Ctx, x: number, y: number, r: number) => {
-  ell(c, x, y, r, r, '#23222e');
-  ell(c, x, y, r * 0.58, r * 0.58, ball(c, x, y, r * 0.6, '#c3cad6'));
-  for (let i = 0; i < 5; i++) ell(c, x + Math.cos(i * 1.257) * r * 0.36, y + Math.sin(i * 1.257) * r * 0.36, r * 0.09, r * 0.09, '#59606e');
 };
 
 export const PROPS: Record<string, Painter> = {
@@ -458,3 +455,5 @@ function football(c: Ctx, x: number, y: number, r: number) {
   }
   c.restore();
 }
+
+for (const p of PLACES) Object.assign(PROPS, p.props);

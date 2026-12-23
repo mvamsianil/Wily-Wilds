@@ -18,11 +18,11 @@ Nobody gets hurt: you fire sleep darts at cartoon creatures, and a caught creatu
 | **Drag** | Look around |
 | **Tap** | Fire a sleep dart |
 | **Pebble** | Scares the creature out of its cover. Free, with a short wait between throws |
-| **Lure** | A snack that tempts it into the open. One to three per hunt |
+| **Lure** | A snack that tempts it into the open. One or two per hunt |
 
 - The bars at the top left show how sleepy, tired, thirsty and hungry it is.
-- Darts count for more while it rests or eats, and when they hit the head.
-- It can't be caught while it drinks: darts bounce off. Fire when it walks away.
+- Darts count for more while it catches its breath, and when they hit the head.
+- It is protected while it drinks or eats, lures too: darts bounce off.
 - It slowly shakes the sleep off, so follow up a hit.
 - Never fire while it peeks out: it ducks and the dart is wasted.
 - It gives no sign when it moves, and may turn back halfway. Watch the gaps between hiding places.
@@ -30,7 +30,8 @@ Nobody gets hurt: you fire sleep darts at cartoon creatures, and a caught creatu
 
 ## What's in it
 
-4 places (jungle, city, kitchen, football ground), with 8 levels and 8 creatures each: 32 in all. All pictures and sounds are made by code, so there are no
+15 places with 8 levels and 8 creatures each: 120 levels in all. Jungle, city, kitchen, football ground, classroom, beach,
+basketball court, farm, office, snowy village, supermarket, canyon, museum, funfair and space station. All pictures and sounds are made by code, so there are no
 asset licences to track. The fonts (Lilita One, Nunito) use the SIL Open Font License.
 
 ## Commands
@@ -62,12 +63,13 @@ gradlew bundleRelease     # AAB for Google Play, needs a signing key first
 | `src/game/brain.ts` | The creature's mind: hiding, fear, memory, needs |
 | `src/game/data.ts` | Places, creatures, their character, levels, stars and points |
 | `src/game/layout.ts` | Hiding places per theme and how a level is laid out |
+| `src/places/` | One file per place, from the classroom on |
 | `src/art/` | Painters for creatures, props and backdrops |
 | `src/scenes/hunt.ts`, `hud.ts`, `menus.ts` | The hunt, what is on screen during it, and all menus |
 
-**To add a place** (classroom, court, office): add it to `ThemeId` and `THEMES` with eight creatures, list its
-covers in `COVERS` and `OPEN`, and paint its props and backdrop. The AI, levels and trophies pick it up from there. The level
-map and the trophy room scroll, so there is room for more. `MOVERS` is for something that drives past, like the bus.
+**To add a place**: write one file like `src/places/beach.ts` with its creatures, hiding places, painters and backdrop, and list it in
+`src/places/index.ts`. The AI, levels, map and trophies pick it up from there. The first four places are older and live in `data.ts`,
+`layout.ts`, `props.ts` and `backdrops.ts`.
 
 ## Before the first store release
 

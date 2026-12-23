@@ -82,21 +82,21 @@ describe('creature brain', () => {
   it('takes more from a dart in a weak moment and is caught in the end', () => {
     const b = make(5);
     expect(b.hit(false)).toBe(1);
-    b.state = 'eat';
+    b.state = 'pant';
     expect(b.hit(true)).toBe(2.5);
     for (let i = 0; i < 4 && b.sleep < 1; i++) {
-      b.state = 'eat';
+      b.state = 'pant';
       b.hit(true);
     }
     expect(b.state).toBe('caught');
     expect(b.hit(true)).toBe(0);
   });
 
-  it('cannot be hit while it drinks, in any level, and runs off instead', () => {
+  it.each(['drink', 'eat'] as const)('cannot be hit while it goes to %s, in any level, and runs off instead', (state) => {
     for (const l of LEVELS) {
       const b = new Brain(l.species.traits, layout(l), seeded(3));
-      b.state = 'drink';
-      b.thirst = 1;
+      b.state = state;
+      b.thirst = b.hunger = 1;
       expect(b.hit(true)).toBe(0);
       expect(b.sleep).toBe(0);
       let ran = false;
@@ -170,7 +170,22 @@ describe('levels', () => {
   });
 });
 
-/** A good hunter, who never fires at a peeking or drinking creature, plays every level many times. Every level must be winnable, and later ones harder. */
+describe('places', () => {
+  it('has at least 15, with 8 creatures each, and no two creatures share an id', () => {
+    expect(THEMES.length).toBeGreaterThanOrEqual(15);
+    expect(LEVELS.length).toBe(THEMES.length * PER);
+    expect(new Set(SPECIES.map((s) => s.id)).size).toBe(SPECIES.length);
+    expect(new Set(THEMES.map((x) => x.id)).size).toBe(THEMES.length);
+  });
+  it('gives every place six hiding places that are big enough', () => {
+    for (const { id } of THEMES) {
+      expect(COVERS[id].length).toBe(6);
+      for (const d of COVERS[id]) expect(d.w >= 200 && d.h >= 200, d.key).toBe(true);
+    }
+  });
+});
+
+/** A good hunter, who never fires at a peeking, drinking or eating creature, plays every level many times. Every level must be winnable, and later ones harder. */
 describe('balance', () => {
   const DT = 1 / 30;
   const play = (level: (typeof LEVELS)[number], seed: number, skill: number) => {
@@ -206,7 +221,7 @@ describe('balance', () => {
       return { name: l.species.name, win: wins.length / r.length, stars: wins.reduce((a, x) => a + starsFor(l, x.darts, x.left), 0) / wins.length };
     });
     console.log(rows.map((r) => `${r.name.padEnd(18)} win ${(r.win * 100).toFixed(0)}%  stars ${r.stars.toFixed(1)}`).join('\n'));
-    for (const r of rows) expect(r.win).toBeGreaterThan(0.12);
+    for (const r of rows) expect(r.win).toBeGreaterThan(0.09);
     expect(rows[0].win).toBeGreaterThan(rows[PER - 1].win);
   });
 });

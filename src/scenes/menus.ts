@@ -1,14 +1,12 @@
 import Phaser from 'phaser';
-import { critterTextures, dropCritters, themeTextures, thumbnail, uiTextures } from '../art/textures';
-import { applyMute, ambience, unlock } from '../game/audio';
+import { CAST, critterTextures, dropCritters, themeTextures, thumbnail, uiTextures } from '../art/textures';
+import { ambience, unlock } from '../game/audio';
 import { LEVELS, PER, SPECIES, THEMES } from '../game/data';
-import { ALL_OPEN, bestOf, persist, rank, save, starsOf, totalStars, unlocked } from '../game/store';
+import { ALL_OPEN, bestOf, rank, save, starsOf, totalStars, unlocked } from '../game/store';
 import { HORIZON } from '../game/world';
 import { Critter } from './critter';
-import { Button, C, fadeTo, label, onBack, openGuide, panel, rebuildOnResize, safe, title } from './ui';
+import { Button, C, fadeTo, label, onBack, openGuide, panel, rebuildOnResize, safe, switches, title } from './ui';
 
-/** Creatures in the menu and the guide are always ready. The others are painted when they are needed. */
-const CAST = ['mango', 'fox', 'raccoon', 'hamster', 'jaguar', 'hare', 'cat'];
 
 export class Boot extends Phaser.Scene {
   constructor() {
@@ -19,7 +17,7 @@ export class Boot extends Phaser.Scene {
     title(this, w / 2, h / 2 - 40, 'WILY WILDS', 110, '#ffc13d');
     const bar = this.add.rectangle(w / 2 - 250, h / 2 + 90, 0, 18, C.teal).setOrigin(0, 0.5);
     // One job per frame, so the progress bar moves while everything is painted.
-    const jobs = [() => uiTextures(this), ...CAST.map((id) => () => critterTextures(this, id)), ...THEMES.map((t) => () => thumbnail(this, t.id, 520, 640))];
+    const jobs = [() => uiTextures(this), ...CAST.map((id) => () => critterTextures(this, id))];
     let i = 0;
     this.events.on('postupdate', () => {
       if (i < jobs.length) {
@@ -67,12 +65,8 @@ export class Menu extends Phaser.Scene {
     new Button(this, w / 2, 470, { w: 420, h: 138, text: 'HUNT', size: 68, color: C.coral }, () => fadeTo(this, 'Map')).setDepth(8);
     new Button(this, w / 2 + 222, 630, { w: 420, h: 100, text: 'HOW TO PLAY', color: C.teal, size: 42 }, () => openGuide(this)).setDepth(8);
     new Button(this, w / 2 - 222, 630, { w: 420, h: 100, text: 'TROPHIES', icon: 'i-trophy', color: C.violet, size: 42 }, () => fadeTo(this, 'Trophies')).setDepth(8);
-    const sound = new Button(this, w - safe(this).right - 100, 96, { w: 108, h: 100, icon: save.muted ? 'i-mute' : 'i-sound', color: C.edge }, () => {
-      save.muted = !save.muted;
-      persist();
-      applyMute();
-      sound.icon!.setTexture(save.muted ? 'i-mute' : 'i-sound');
-    }).setDepth(8);
+    const edge = w - safe(this).right;
+    switches(this, [edge - 100, 96], [edge - 226, 96]).forEach((b) => b.setDepth(8));
     this.input.once('pointerdown', unlock);
     this.cameras.main.fadeIn(250, 20, 18, 43);
     rebuildOnResize(this);
@@ -147,10 +141,13 @@ export class LevelMap extends Phaser.Scene {
     const next = LEVELS.findIndex((_, i) => !starsOf(i));
     const here = Math.floor((next < 0 ? 0 : next) / PER);
     strip.x = Phaser.Math.Clamp(w / 2 - here * step - cw / 2, min, max);
+    const cards: { x: number; id: string; pic: Phaser.GameObjects.Image }[] = [];
     THEMES.forEach((th, ti) => {
       const x = ti * step + cw / 2;
+      const pic = this.add.image(x, 560, 'panel').setDisplaySize(520, 640);
+      cards.push({ x, id: th.id, pic });
       strip.add([
-        this.add.image(x, 560, `${th.id}-thumb`),
+        pic,
         this.add.graphics().lineStyle(6, 0xfff6e0, 0.9).strokeRoundedRect(x - cw / 2, 240, cw, 640, 34),
         title(this, x, 300, th.name, 50),
         label(this, x, 354, th.tagline, 29).setShadow(0, 2, '#1d1a38', 5),
@@ -173,6 +170,17 @@ export class LevelMap extends Phaser.Scene {
         });
       });
     });
+    // Paint one picture per frame, only those on screen or next to it.
+    const paint = () => {
+      const i = cards.findIndex((k) => k.x + strip.x > -step && k.x + strip.x < w + step);
+      if (i < 0) return;
+      const [k] = cards.splice(i, 1);
+      thumbnail(this, k.id, 520, 640);
+      k.pic.setTexture(`${k.id}-thumb`).setDisplaySize(520, 640);
+    };
+    while (cards.some((k) => k.x + strip.x > 0 && k.x + strip.x < w)) paint();
+    this.events.on('update', paint);
+    this.events.once('shutdown', () => this.events.off('update', paint));
     const tip = ALL_OPEN ? 'Test version: every level is open.' : 'Catch each creature to unlock the next. Stars open new places early.';
     label(this, w / 2, 965, `${totalStars()} of ${LEVELS.length * 3} stars  ·  ${tip}`, 33, '#cfc8ff');
     rebuildOnResize(this);
@@ -182,38 +190,52 @@ export class LevelMap extends Phaser.Scene {
 export class Trophies extends Phaser.Scene {
   private cast: Critter[] = [];
   private open = false;
+  private place = 0;
+  private all = false;
   constructor() {
     super('Trophies');
   }
+  init(d: { place?: number; all?: boolean }) {
+    this.place = d.place ?? 0;
+    this.all = !!d.all;
+  }
+  /** One place at a time, so only eight creatures are ever painted. */
   create() {
     const { width: w } = this.scale;
+    const got = (id: string) => (this.all ? 1 : save.caught[id] ?? 0);
     const n = SPECIES.filter((s) => save.caught[s.id]).length;
-    header(this, `TROPHIES  ${n}/${SPECIES.length}`, () => fadeTo(this, 'Menu'), true);
+    header(this, `TROPHIES  ${n}/${SPECIES.length}`, () => fadeTo(this, 'Menu'));
     this.cast = [];
     this.open = false;
     this.events.once('shutdown', () => dropCritters(this, CAST));
-    const step = Math.min(280, (w - 170) / PER);
-    const list = this.add.container(0, 0);
-    const bottom = 430 + (THEMES.length - 1) * 292 + 70;
-    const isTap = scroller(this, list, 'y', Math.min(0, this.scale.height - bottom), 0);
-    THEMES.forEach((_, row) => {
-      const y = 430 + row * 292;
-      list.add([this.add.rectangle(w / 2, y + 26, step * PER + 20, 26, 0x8d5b38).setStrokeStyle(4, 0x5a3520), this.add.rectangle(w / 2, y + 16, step * PER + 20, 6, 0xc98f5c)]);
-    });
-    SPECIES.forEach((s, i) => {
-      const x = w / 2 + ((i % PER) - (PER - 1) / 2) * step;
-      const y = 430 + Math.floor(i / PER) * 292;
-      const got = save.caught[s.id] ?? 0;
-      const c = new Critter(this, x, y - 28, s.id).setScale(Math.min(0.4, step / 620));
-      list.add([this.add.image(x, y, 'pedestal').setOrigin(0.5, 0.75).setScale(Math.min(0.86, step / 265), 0.6), c]);
-      if (!got) c.silhouette(0x4b4488);
+    const th = THEMES[this.place];
+    const mine = SPECIES.slice(this.place * PER, (this.place + 1) * PER);
+    title(this, w / 2, 214, th.name, 58, '#ffc13d');
+    label(this, w / 2, 268, `${mine.filter((s) => got(s.id)).length} of ${PER} caught  ·  Place ${this.place + 1} of ${THEMES.length}`, 32, '#cfc8ff');
+    const go = (d: number) => this.scene.restart({ place: (this.place + d + THEMES.length) % THEMES.length, all: this.all });
+    const s0 = safe(this);
+    const side = 90 + Math.max(s0.left, s0.right);
+    new Button(this, side, 620, { w: 120, h: 130, icon: 'i-back', color: C.violet }, () => go(-1));
+    const next = new Button(this, w - side, 620, { w: 120, h: 130, icon: 'i-back', color: C.violet }, () => go(1));
+    next.icon!.setFlipX(true);
+    const step = Math.min(400, (w - side * 2 - 150) / 4);
+    for (const row of [0, 1]) {
+      const y = 590 + row * 370;
+      this.add.rectangle(w / 2, y + 30, step * 4 + 20, 30, 0x8d5b38).setStrokeStyle(4, 0x5a3520);
+      this.add.rectangle(w / 2, y + 18, step * 4 + 20, 7, 0xc98f5c);
+    }
+    mine.forEach((s, k) => {
+      const i = this.place * PER + k;
+      const x = w / 2 + ((k % 4) - 1.5) * step;
+      const y = 590 + Math.floor(k / 4) * 370;
+      this.add.image(x, y, 'pedestal').setOrigin(0.5, 0.75).setScale(1, 0.62);
+      const c = new Critter(this, x, y - 30, s.id).setScale(0.5);
+      if (!got(s.id)) c.silhouette(0x4b4488);
       else {
         this.cast.push(c);
-        for (let k = 0; k < 3; k++) list.add(this.add.image(x + (k - 1) * 34, y + 27, k < starsOf(i) ? 'star' : 'star0').setScale(0.32));
+        for (let q = 0; q < 3; q++) this.add.image(x + (q - 1) * 42, y + 32, q < starsOf(i) ? 'star' : 'star0').setScale(0.4);
       }
-      const zone = this.add.zone(x, y - 80, step - 10, 250).setInteractive({ useHandCursor: true });
-      list.add(zone);
-      zone.on('pointerup', (p: Phaser.Input.Pointer) => isTap() && !this.open && p.y > 170 && this.card(i));
+      this.add.zone(x, y - 110, step - 10, 330).setInteractive({ useHandCursor: true }).on('pointerup', () => !this.open && this.card(i));
     });
     rebuildOnResize(this);
   }

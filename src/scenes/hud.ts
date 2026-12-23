@@ -1,10 +1,11 @@
+import { CAST, dropCritters } from '../art/textures';
 import Phaser from 'phaser';
-import { LEVELS, themeOf } from '../game/data';
+import { LEVELS } from '../game/data';
 import { sfx } from '../game/audio';
 import { save } from '../game/store';
 import { Critter } from './critter';
 import type { Hunt } from './hunt';
-import { Button, C, label, onBack, openGuide, panel, safe, title } from './ui';
+import { Button, C, label, onBack, openGuide, panel, safe, switches, title } from './ui';
 
 /** Everything that stays still on screen during a hunt. */
 export class Hud extends Phaser.Scene {
@@ -24,6 +25,8 @@ export class Hud extends Phaser.Scene {
   }
 
   create(data: { hunt: Hunt }) {
+    // The previous hunt is gone by now, so its creature can go too.
+    dropCritters(this, [...CAST, (this.scene.get('Hunt') as Hunt).level.species.id]);
     this.hunt = data.hunt;
     this.overlay = false;
     this.toasts = [];
@@ -134,6 +137,7 @@ export class Hud extends Phaser.Scene {
       this.scene.resume('Hunt');
     };
     all.push(this.add.rectangle(0, 0, w, h, 0x0e0b22, 0.66).setOrigin(0).setInteractive(), panel(this, w / 2, h / 2, 640, 770), title(this, w / 2, h / 2 - 300, 'PAUSED', 80));
+    all.push(...switches(this, [w / 2 - 235, h / 2 - 300], [w / 2 + 235, h / 2 - 300]));
     all.push(new Button(this, w / 2, h / 2 - 170, { w: 460, text: 'RESUME', color: C.teal }, close));
     all.push(new Button(this, w / 2, h / 2 - 32, { w: 460, text: 'HOW TO PLAY', color: C.violet }, () => openGuide(this)));
     all.push(new Button(this, w / 2, h / 2 + 106, { w: 460, text: 'RESTART', color: C.amber }, () => this.leave('Hunt', { level: this.hunt.level.index })));
@@ -177,7 +181,7 @@ export class Hud extends Phaser.Scene {
       this.add.particles(x, cy - 380, 'chip', { x: { min: -700, max: 700 }, speedY: { min: 200, max: 460 }, speedX: { min: -60, max: 60 }, rotate: { start: 0, end: 720 }, lifespan: 3200, quantity: 3, frequency: 40, tint: [0xffc13d, 0xff6b5e, 0x36c5b0, 0x7a5cff, 0xffffff], duration: 1700 });
     } else {
       label(this, tx, cy - 100, r.reason, 38, '#fff6e0', 540);
-      label(this, tx, cy + 50, `Hunter's tip: ${level.species.bio} Wait near ${themeOf(level.theme).waterName} and fire when it leaves, or while it eats ${themeOf(level.theme).foodName}.`, 34, '#cfc8ff', 540);
+      label(this, tx, cy + 50, `Hunter's note: ${level.species.bio}`, 34, '#cfc8ff', 540);
     }
     const next = won && level.index < LEVELS.length - 1;
     new Button(this, tx - 150, cy + 262, { w: 270, h: 112, text: next ? 'NEXT' : 'RETRY', color: C.coral, size: 48 }, () => this.leave('Hunt', { level: level.index + (next ? 1 : 0) }));

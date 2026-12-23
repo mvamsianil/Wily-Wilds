@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { sfx, unlock } from '../game/audio';
+import { applyMute, sfx, unlock } from '../game/audio';
+import { buzz } from '../game/native';
+import { persist, save } from '../game/store';
 
 export const C = { ink: 0x1d1a38, panel: 0x2a2552, edge: 0x4b4488, cream: 0xfff6e0, amber: 0xffc13d, coral: 0xff6b5e, teal: 0x36c5b0, violet: 0x7a5cff, blue: 0x3fb4f0 };
 export const css = (n: number) => '#' + n.toString(16).padStart(6, '0');
@@ -118,4 +120,25 @@ export function openGuide(s: Phaser.Scene, done?: () => void) {
   s.scene.pause();
   s.scene.launch('Guide', { from: s.scene.key, done });
   s.scene.bringToTop('Guide');
+}
+/** The sound and vibration switches, the same in the main menu and the pause menu. */
+export function switches(s: Phaser.Scene, sound: [number, number], vibration: [number, number]) {
+  const make = ([x, y]: [number, number], icon: () => string, flip: () => void) => {
+    const b: Button = new Button(s, x, y, { w: 108, h: 100, icon: icon(), color: C.edge }, () => {
+      flip();
+      persist();
+      b.icon!.setTexture(icon());
+    });
+    return b;
+  };
+  return [
+    make(sound, () => (save.muted ? 'i-mute' : 'i-sound'), () => {
+      save.muted = !save.muted;
+      applyMute();
+    }),
+    make(vibration, () => (save.vibrate ? 'i-vibrate' : 'i-still'), () => {
+      save.vibrate = !save.vibrate;
+      buzz('medium');
+    }),
+  ];
 }

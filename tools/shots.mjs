@@ -34,6 +34,15 @@ const all = {
   win: ['Hunt', 7, (g) => { const h = g.scene.getScene('Hunt'); for (let i = 0; i < 6; i++) h.brain.hit(true); }, 5200],
   lose: ['Hunt', 19, (g) => { g.scene.getScene('Hunt').clockLeft = 0.1; }, 2500],
 };
+// One wide view and one of the water for every place, by its number: node tools/shots.mjs <folder> wide4 water4
+const goTo = (kind) => `(g) => { const h = g.scene.getScene('Hunt'); const b = h.brain; const w = b.spots.find((s) => s.kind === '${kind}'); Object.assign(b, { state: '${kind === 'water' ? 'drink' : 'eat'}', spot: w, x: w.x, y: w.y, thirst: 0.95, hunger: 0.95 }); h.cameras.main.scrollX = w.x - 900; }`;
+for (let i = 0; i < 15; i++) {
+  all[`wide${i}`] = ['Hunt', i * 8 + 1, "(g) => { g.scene.getScene('Hunt').cameras.main.scrollX = 300; }", 700];
+  all[`far${i}`] = ['Hunt', i * 8 + 4, "(g) => { g.scene.getScene('Hunt').cameras.main.scrollX = 1250; }", 700];
+  all[`water${i}`] = ['Hunt', i * 8 + 7, goTo('water'), 900];
+  all[`food${i}`] = ['Hunt', i * 8 + 2, goTo('food'), 900];
+  all[`shelf${i}`] = ['Trophies', 0, `(g) => g.scene.start('Trophies', { place: ${i}, all: true })`, 1200];
+}
 const save = JSON.stringify({ stars: [3, 2, 3, 1, 2, 3, 1], best: [1500, 1200, 2300, 1900, 3100, 900, 800], points: 9200, caught: { mango: 3, lemur: 1, hare: 2, fox: 1, jaguar: 1, rat: 2, cat: 1, pup: 1, koala: 1, weasel: 1, badger: 1, lion: 1 }, muted: true, hints: ['look', 'tap', 'needs', 'tools', 'guide', 'safe', 'weak'] });
 // Four at a time: quick, without starving the games of frames.
 const queue = Object.entries(all).filter(([n]) => !only.length || only.includes(n));
@@ -48,6 +57,7 @@ const worker = async () => {
     await page.goto(`http://localhost:5200/?scene=${scene}&level=${level}`);
     await page.waitForFunction((s) => window.game?.scene.isActive(s) && (s !== 'Hunt' || window.game.scene.isActive('Hud')), scene, { timeout: 45000 }).catch((e) => errors.push(e.message));
     await page.waitForTimeout(500);
+    if (process.env.STILL) await page.evaluate(() => (window.game.scene.getScene('Hunt').clockLeft = 99)).catch(() => 0);
     if (act) await page.evaluate(`(${act})(window.game)`).catch((e) => errors.push(e.message));
     await page.waitForTimeout(wait);
     await page.screenshot({ path: `${out}/${name}.png` });

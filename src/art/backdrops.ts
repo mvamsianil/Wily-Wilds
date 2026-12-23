@@ -1,4 +1,5 @@
 import type { ThemeId } from '../game/data';
+import { PLACES } from '../places';
 import { HORIZON, seeded, VIEW_H, WORLD_W } from '../game/world';
 import { alpha, blob, box, curve, darker, ell, foliage, glow, hgrad, leaf, lighter, line, mix, poly, sign, vgrad, type Ctx } from './paint';
 
@@ -14,6 +15,8 @@ export interface Backdrop {
   front: (c: Ctx, w: number, h: number) => void;
   dust: number;
   haze: number;
+  /** Little bits that fly off things that are hit. */
+  bits: number[];
 }
 const H = VIEW_H;
 
@@ -21,6 +24,7 @@ export const BACKDROPS: Record<ThemeId, Backdrop> = {
   jungle: {
     dust: 0xd9ff9c,
     haze: 0xfff3b0,
+    bits: [0x63b54c, 0xa6d45c, 0x2f8a4a],
     far(c) {
       const r = seeded(5);
       c.fillStyle = vgrad(c, 0, 760, '#5cc3c9', '#b6e8b8', '#fdf6bd');
@@ -85,6 +89,7 @@ export const BACKDROPS: Record<ThemeId, Backdrop> = {
   city: {
     dust: 0xffe0b0,
     haze: 0xffb27a,
+    bits: [0xd9c6d6, 0xfff0d0],
     far(c) {
       const r = seeded(21);
       c.fillStyle = vgrad(c, 0, 700, '#3a3578', '#a34f8c', '#ff8a6b', '#ffd58a');
@@ -198,6 +203,7 @@ export const BACKDROPS: Record<ThemeId, Backdrop> = {
   kitchen: {
     dust: 0xfff1cf,
     haze: 0xffd9a0,
+    bits: [0xffe7b8, 0xffffff],
     far(c) {
       c.fillStyle = vgrad(c, 0, 700, '#2c4a6b', '#3f6a80');
       c.fillRect(0, 0, FAR.w, H);
@@ -309,6 +315,7 @@ export const BACKDROPS: Record<ThemeId, Backdrop> = {
   football: {
     dust: 0xffffff,
     haze: 0xfff6d0,
+    bits: [0xb5ec7a, 0x4fb84a, 0xffffff],
     far(c) {
       const r = seeded(71);
       c.fillStyle = vgrad(c, 0, 640, '#2f8fe0', '#86ccf5', '#e4f6ff');
@@ -413,3 +420,5 @@ export const BACKDROPS: Record<ThemeId, Backdrop> = {
     },
   },
 };
+
+for (const p of PLACES) BACKDROPS[p.id] = p.backdrop;

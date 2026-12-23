@@ -8,25 +8,28 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage();
 await page.goto('http://localhost:5201/');
 await page.waitForFunction(() => window.game?.scene.isActive('Menu'));
-// kind: full = square icon, fore = adaptive foreground (safe zone is the middle 66/108), round = round icon
+// kind: full = square, round = round, back/fore = the two layers Android moves separately (the middle 66 of 108 is always visible)
 const draw = (size, kind) =>
-  page.evaluate(([size, kind]) => {
+  page.evaluate(async ([size, kind]) => {
+    const art = await import('/tools/icon-art.ts');
     const el = document.createElement('canvas');
     el.width = el.height = size;
     const c = el.getContext('2d');
-    c.scale(size / 512, size / 512);
-    if (kind !== 'fore') {
-      if (kind === 'round') { c.beginPath(); c.arc(256, 256, 256, 0, 7); c.clip(); }
-      const g = c.createRadialGradient(256, 190, 20, 256, 256, 380);
-      g.addColorStop(0, '#8ff0c8'); g.addColorStop(0.55, '#1f9a80'); g.addColorStop(1, '#0d4a4a');
-      c.fillStyle = g; c.fillRect(0, 0, 512, 512);
-    }
-    const src = (k) => game.textures.get(k).getSourceImage();
-    const k = kind === 'fore' ? 0.62 : 1;
-    c.translate(256, 256); c.scale(k, k); c.translate(-256, -256);
-    c.drawImage(src('fox-head-calm'), 58, 14, 396, 418);
-    const bush = src('bush');
-    c.drawImage(bush, 6, 300, 500, 500 * bush.height / bush.width);
+    c.imageSmoothingQuality = 'high';
+    c.scale(size / 1024, size / 1024);
+    if (kind === 'round') { c.beginPath(); c.arc(512, 512, 512, 0, 7); c.clip(); }
+    if (kind !== 'fore') art.background(c);
+    if (kind === 'back') return el.toDataURL('image/png').split(',')[1];
+    c.save();
+    const k = kind === 'fore' ? 0.67 : kind === 'round' ? 0.92 : 1.02;
+    c.translate(512, 512); c.scale(k, k); c.translate(-512, -500);
+    art.subject(c);
+    c.restore();
+    c.save();
+    if (kind === 'fore') { c.translate(512, 512); c.scale(0.8, 0.8); c.translate(-512, -552); art.leaves(c); }
+    else { c.translate(0, 70); art.leaves(c); }
+    c.restore();
+    if (kind !== 'fore') art.gloss(c);
     return el.toDataURL('image/png').split(',')[1];
   }, [size, kind]);
 const put = async (path, size, kind) => writeFileSync(path, Buffer.from(await draw(size, kind), 'base64'));
@@ -35,6 +38,7 @@ for (const [d, k] of [['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhdpi', 3], [
   await put(`${res}${d}/ic_launcher.png`, 48 * k, 'full');
   await put(`${res}${d}/ic_launcher_round.png`, 48 * k, 'round');
   await put(`${res}${d}/ic_launcher_foreground.png`, 108 * k, 'fore');
+  await put(`${res}${d}/ic_launcher_background.png`, 108 * k, 'back');
 }
 mkdirSync('public', { recursive: true });
 mkdirSync('docs/store', { recursive: true });

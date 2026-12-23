@@ -1,5 +1,7 @@
 # Wily Wilds (working title)
 
+**Version:** v1.0.1
+
 A 2D hunting game for Android, and later iOS. A clever creature hides behind trees, cars or cookie jars.
 It hears your darts, remembers where you shot and runs for new cover. It also gets tired, thirsty and hungry,
 and that is when you catch it. Every catch becomes a trophy and earns points.

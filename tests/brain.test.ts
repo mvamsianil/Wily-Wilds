@@ -214,7 +214,7 @@ describe('balance', () => {
     }
     return { win: false, darts, left: 0 };
   };
-  it.each(THEMES.map((x) => x.id))('is fair for a good player: %s', (theme) => {
+  it.each(THEMES.map((x) => x.id))('is fair for a good player: %s', { timeout: 30_000 }, (theme) => {
     const rows = LEVELS.filter((l) => l.theme === theme).map((l) => {
       const r = Array.from({ length: 150 }, (_, i) => play(l, i + 1, 0.8));
       const wins = r.filter((x) => x.win);

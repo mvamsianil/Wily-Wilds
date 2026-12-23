@@ -65,6 +65,7 @@ export class Menu extends Phaser.Scene {
     new Button(this, w / 2, 470, { w: 420, h: 138, text: 'HUNT', size: 68, color: C.coral }, () => fadeTo(this, 'Map')).setDepth(8);
     new Button(this, w / 2 + 222, 630, { w: 420, h: 100, text: 'HOW TO PLAY', color: C.teal, size: 42 }, () => openGuide(this)).setDepth(8);
     new Button(this, w / 2 - 222, 630, { w: 420, h: 100, text: 'TROPHIES', icon: 'i-trophy', color: C.violet, size: 42 }, () => fadeTo(this, 'Trophies')).setDepth(8);
+    label(this, safe(this).left + 36, 1056, 'Vamsi  ·  mvamsianil@gmail.com', 28, '#fff6e0').setOrigin(0, 1).setShadow(0, 2, '#1d1a38', 5).setDepth(8);
     const edge = w - safe(this).right;
     switches(this, [edge - 100, 96], [edge - 226, 96]).forEach((b) => b.setDepth(8));
     this.input.once('pointerdown', unlock);

@@ -49,6 +49,7 @@ export class Guide extends Phaser.Scene {
   }
 
   private pages(): { name: string; cards: Card[] }[] {
+    const half = save.mode === 'easy' ? '40%' : 'half';
     return [
       {
         name: 'HOW TO PLAY',
@@ -118,7 +119,7 @@ export class Guide extends Phaser.Scene {
       {
         name: 'STARS AND TROPHIES',
         cards: [
-          { head: 'Three stars', text: `One for the catch, one for having ${save.kid ? '40%' : 'half'} of your darts left, one for ${save.kid ? '40%' : 'half'} of the time.`, draw: (x, y) => {
+          { head: 'Three stars', text: `One for the catch, one for having ${half} of your darts left, one for ${half} of the time.`, draw: (x, y) => {
             for (const i of [-1, 0, 1]) this.pic('star', x + i * 112, y - (i ? 0 : 26), 0.98);
           } },
           { head: 'Trophies', text: 'Every new creature goes to your trophy room. Tap it there to read its secret.', draw: (x, y) => {

@@ -5,10 +5,11 @@ import { LEVELS, PER, SPECIES, THEMES } from '../game/data';
 import { ALL_OPEN, bestOf, rank, save, starsOf, totalStars, unlocked } from '../game/store';
 import { FEEDBACK_TO, VERSION } from '../game/feedback';
 import { balance } from '../game/upgrades';
+import { isChild, MODES } from '../game/modes';
 import { HORIZON } from '../game/world';
 import { Critter } from './critter';
 import { openFeedback } from './feedback';
-import { Button, C, fadeTo, label, onBack, openGuide, panel, rebuildOnResize, safe, switches, title } from './ui';
+import { Button, C, fadeTo, MODE_COLOR, label, onBack, openGuide, panel, rebuildOnResize, safe, switches, title } from './ui';
 
 
 export class Boot extends Phaser.Scene {
@@ -30,7 +31,7 @@ export class Boot extends Phaser.Scene {
         const q = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
         const go = q?.get('scene');
         if (go) this.scene.start(go, { level: Number(q!.get('level') ?? 0) });
-        else this.scene.start(save.kid === null ? 'Age' : 'Menu');
+        else this.scene.start(save.age === null ? 'Age' : 'Menu');
       }
     });
   }
@@ -66,6 +67,7 @@ export class Menu extends Phaser.Scene {
     this.tweens.add({ targets: t, scale: 1.03, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     label(this, w / 2, 318, 'They hide. They run. They get thirsty.', 44).setDepth(8).setShadow(0, 3, '#1d1a38', 6);
     new Button(this, w / 2, 470, { w: 420, h: 138, text: 'HUNT', size: 68, color: C.coral }, () => fadeTo(this, 'Map')).setDepth(8);
+    new Button(this, w / 2 + 420, 474, { w: 380, h: 100, text: `MODE: ${MODES[save.mode].name.toUpperCase()}`, color: MODE_COLOR[save.mode], size: 36 }, () => fadeTo(this, 'Modes')).setDepth(8);
     const row: [string, string | undefined, number, () => void][] = [
       ['TROPHIES', 'i-trophy', C.violet, () => fadeTo(this, 'Trophies')],
       ['BLASTERS', 'dart', C.amber, () => fadeTo(this, 'Blasters')],
@@ -77,11 +79,11 @@ export class Menu extends Phaser.Scene {
       if (icon === 'dart') b.icon!.setScale(0.72).setAngle(-35);
     });
     label(this, safe(this).left + 36, 1056, 'Vamsi', 28, '#fff6e0').setOrigin(0, 1).setShadow(0, 2, '#1d1a38', 5).setDepth(8);
-    label(this, safe(this).left + 36, 70, save.kid ? 'Age: Under 12' : 'Age: 12+', 36).setOrigin(0, 0.5).setShadow(0, 3, '#1d1a38', 6).setDepth(8);
+    label(this, safe(this).left + 36, 70, `Age: ${save.age ?? ''}`, 36).setOrigin(0, 0.5).setShadow(0, 3, '#1d1a38', 6).setDepth(8);
     label(this, safe(this).left + 36, 116, `Version ${VERSION}`, 28).setOrigin(0, 0.5).setShadow(0, 3, '#1d1a38', 6).setDepth(8);
     const edge = w - safe(this).right;
-    // Not for players under 12: it asks for a name and an email address.
-    if (FEEDBACK_TO && !save.kid) new Button(this, edge - 168, 1004, { w: 264, h: 88, text: 'FEEDBACK', color: C.edge, size: 38 }, () => openFeedback(this)).setDepth(8);
+    // Not for children: it asks for a name and an email address.
+    if (FEEDBACK_TO && !isChild(save.age)) new Button(this, edge - 168, 1004, { w: 264, h: 88, text: 'FEEDBACK', color: C.edge, size: 38 }, () => openFeedback(this)).setDepth(8);
     switches(this, [edge - 100, 96], [edge - 226, 96]).forEach((b) => b.setDepth(8));
     this.input.once('pointerdown', unlock);
     this.cameras.main.fadeIn(250, 20, 18, 43);
@@ -198,7 +200,7 @@ export class LevelMap extends Phaser.Scene {
     this.events.on('update', paint);
     this.events.once('shutdown', () => this.events.off('update', paint));
     const tip = ALL_OPEN ? 'Test version: every level is open.' : 'Catch each creature to unlock the next. Stars open new places early.';
-    label(this, w / 2, 965, `${totalStars()} of ${LEVELS.length * 3} stars  ·  ${tip}`, 33, '#cfc8ff');
+    label(this, w / 2, 965, `${totalStars()} of ${LEVELS.length * 3} stars  ·  ${MODES[save.mode].name} mode  ·  ${tip}`, 33, '#cfc8ff');
     rebuildOnResize(this);
   }
 }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Brain, type Spot, type Traits } from '../src/game/brain';
-import { earned, easier, LEVELS, PER, SPECIES, starsFor, THEMES } from '../src/game/data';
+import { earned, LEVELS, PER, SPECIES, starsFor, THEMES } from '../src/game/data';
 import { BLASTERS, choose, shot, type Rack } from '../src/game/blasters';
-import { FIRST_HELP, HELP, LATER_HELP, MAX_HELP, waitFor, nextHelp, type Help } from '../src/game/help';
+import { FIRST_HELP, HELP, LATER_HELP, waitFor, nextHelp, type Help } from '../src/game/help';
 import { mailLink, problem } from '../src/game/feedback';
+import { inMode, MODE_IDS, MODES } from '../src/game/modes';
 import { COVERS, layout, treasures } from '../src/game/layout';
 import { balance, bonus, buy, UPGRADES, type Wallet } from '../src/game/upgrades';
 import { seeded } from '../src/game/world';
@@ -258,19 +259,24 @@ describe('power-ups', () => {
       expect(waitFor(LATER_HELP, () => k)).toBeGreaterThanOrEqual(25);
     }
   });
+  it('never come in hard mode, and once in difficult', () => {
+    expect(nextHelp([], 0, 0, MODES.hard.help, () => 0)).toBeNull();
+    expect(nextHelp([], 0, 0, MODES.difficult.help, () => 0)).toBe('darts');
+    expect(nextHelp(['darts'], 0, 0, MODES.difficult.help, () => 0)).toBeNull();
+  });
   it('bring what is running out, each kind once, and two at most', () => {
-    expect(nextHelp([], 1, 0.9, () => 0)).toBe('darts');
-    expect(nextHelp([], 8, 0.1, () => 0)).toBe('clock');
-    expect(nextHelp(['darts'], 0, 0.1, () => 0)).toBe('clock');
+    expect(nextHelp([], 1, 0.9, 2, () => 0)).toBe('darts');
+    expect(nextHelp([], 8, 0.1, 2, () => 0)).toBe('clock');
+    expect(nextHelp(['darts'], 0, 0.1, 2, () => 0)).toBe('clock');
     for (let s = 1; s <= 50; s++) {
       const rng = seeded(s);
       const used: Help[] = [];
-      for (let h = nextHelp(used, 9, 1, rng); h; h = nextHelp(used, 9, 1, rng)) {
+      for (let h = nextHelp(used, 9, 1, 2, rng); h; h = nextHelp(used, 9, 1, 2, rng)) {
         expect(HELP[h]).toBeDefined();
         used.push(h);
       }
-      expect(used).toHaveLength(MAX_HELP);
-      expect(new Set(used).size).toBe(MAX_HELP);
+      expect(used).toHaveLength(2);
+      expect(new Set(used).size).toBe(2);
     }
   });
 });
@@ -330,19 +336,27 @@ describe('upgrades', () => {
   });
 });
 
-describe('players under 12', () => {
-  it('get more darts and time, a weaker creature and easier stars, on the same level', () => {
-    for (const l of LEVELS) {
-      const e = easier(l);
-      expect(e.index).toBe(l.index);
-      expect(e.species.id).toBe(l.species.id);
-      expect(e.darts).toBeGreaterThan(l.darts);
-      expect(e.time).toBeGreaterThan(l.time);
-      expect(e.species.traits.speed).toBeLessThan(l.species.traits.speed);
-    }
-    expect(starsFor(easier(LEVELS[0]), 5, 45)).toBe(3);
+describe('game modes', () => {
+  it('change nothing in medium', () => {
+    for (const l of LEVELS) expect(inMode(l, 'medium')).toEqual({ ...l, species: { ...l.species, traits: { ...l.species.traits, wake: 1 } } });
   });
-  it('and everyone else see exactly which stars they earned', () => {
+  it('get harder step by step, and never pay less for it', () => {
+    for (const l of LEVELS) {
+      const [easy, , , hard] = MODE_IDS.map((m) => inMode(l, m));
+      expect(easy.darts).toBeGreaterThan(hard.darts);
+      MODE_IDS.slice(1).forEach((m, i) => {
+        const [a, b] = [inMode(l, MODE_IDS[i]), inMode(l, m)];
+        expect([b.index, b.species.id]).toEqual([a.index, a.species.id]);
+        expect(b.time).toBeLessThan(a.time);
+        expect(b.darts).toBeLessThanOrEqual(a.darts);
+        expect(b.species.traits.speed).toBeGreaterThan(a.species.traits.speed);
+        expect(b.species.traits.smart).toBeLessThanOrEqual(1);
+        expect(b.species.traits.smart).toBeGreaterThanOrEqual(a.species.traits.smart);
+        expect(MODES[m].reward).toBeGreaterThanOrEqual(MODES[MODE_IDS[i]].reward);
+      });
+    }
+  });
+  it('show exactly which stars were earned', () => {
     const l = LEVELS[0];
     expect(earned(l, 0, l.time)).toEqual([true, false, true]);
     expect(earned(l, l.darts, 0)).toEqual([true, true, false]);

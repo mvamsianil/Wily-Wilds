@@ -3,8 +3,9 @@ import { FAR, MID, BACKDROPS } from '../art/backdrops';
 import { PAD, themeTextures } from '../art/textures';
 import { ambience, sfx } from '../game/audio';
 import { Brain, type Spot } from '../game/brain';
-import { easier, earned, LEVELS, pointsFor, themeOf, type Level } from '../game/data';
+import { earned, LEVELS, pointsFor, themeOf, type Level } from '../game/data';
 import { EXTRA_DARTS, EXTRA_TIME, FIRST_HELP, HELP, HURRY, ICE_TIME, LATER_HELP, MOON_TIME, nextHelp, waitFor, type Help } from '../game/help';
+import { inMode, MODES } from '../game/modes';
 import { layout, MOVERS, treasures, type Placed, type Treasure } from '../game/layout';
 import { buzz } from '../game/native';
 import { once, record, save } from '../game/store';
@@ -65,7 +66,7 @@ export class Hunt extends Phaser.Scene {
 
   create(data: { level: number }) {
     const base = LEVELS[data.level] ?? LEVELS[0];
-    this.level = save.kid ? easier(base) : base;
+    this.level = inMode(base, save.mode);
     const { theme, species } = this.level;
     themeTextures(this, theme);
     const look = BACKDROPS[theme];
@@ -276,7 +277,7 @@ export class Hunt extends Phaser.Scene {
       this.helpWait -= dt * (this.darts <= 2 || timeShare < 0.3 ? HURRY : 1);
       if (this.helpWait > 0) return;
       this.helpWait = waitFor(LATER_HELP, Math.random);
-      const kind = nextHelp(this.helped, this.darts, timeShare, Math.random);
+      const kind = nextHelp(this.helped, this.darts, timeShare, MODES[save.mode].help, Math.random);
       if (!kind) return void (this.helpWait = Infinity);
       this.helped.push(kind);
       const cam = this.cameras.main;
@@ -512,7 +513,7 @@ export class Hunt extends Phaser.Scene {
     const left = Math.max(0, this.clockLeft);
     const got = earned(this.level, this.darts, left);
     const stars = got.filter(Boolean).length;
-    const points = pointsFor(this.level, this.darts, left, this.bonus);
+    const points = Math.round(pointsFor(this.level, this.darts, left, this.bonus) * MODES[save.mode].reward);
     const { gain, first } = record(this.level.index, stars, points);
     sfx.win();
     buzz('heavy');

@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import { connect } from './game/native';
 import { load } from './game/store';
 import { clamp, VIEW_H } from './game/world';
-import { Age, Blasters, Upgrades } from './scenes/extras';
+import { Age, Blasters, Modes, Upgrades } from './scenes/extras';
 import { Guide } from './scenes/guide';
 import { Hud } from './scenes/hud';
 import { Hunt } from './scenes/hunt';
@@ -24,7 +24,7 @@ async function start() {
     render: { powerPreference: 'high-performance' },
     audio: { noAudio: true },
     banner: false,
-    scene: [Boot, Age, Menu, LevelMap, Trophies, Upgrades, Blasters, Hunt, Hud, Guide],
+    scene: [Boot, Age, Modes, Menu, LevelMap, Trophies, Upgrades, Blasters, Hunt, Hud, Guide],
   });
   connect(game);
   let timer = 0;

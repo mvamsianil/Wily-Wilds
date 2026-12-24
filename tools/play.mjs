@@ -22,12 +22,15 @@ const hunt = (f) => page.evaluate(`(() => { const h = game.scene.getScene('Hunt'
 await page.goto('http://localhost:5199/');
 await scene('Age');
 await page.waitForTimeout(500);
-await at(1170 + 290, 520);
+await at(1170 + 470, 440);
+await scene('Modes');
+await page.waitForTimeout(500);
+await at(1170 - 260, 834);
 await scene('Menu');
 await page.waitForTimeout(500);
 await at(110, 70);
 await page.waitForTimeout(500);
-check('age is shown but cannot be changed', await page.evaluate(() => game.scene.isActive('Menu') && game.scene.getScene('Menu').children.list.some((o) => o.text === 'Age: 12+')));
+check('age is shown but cannot be changed', await page.evaluate(() => game.scene.isActive('Menu') && game.scene.getScene('Menu').children.list.some((o) => o.text === 'Age: 21–30')));
 await page.reload();
 await page.waitForFunction(() => window.game?.scene.isActive('Menu') || window.game?.scene.isActive('Age'));
 check('age is asked only once', await page.evaluate(() => game.scene.isActive('Menu')));
@@ -53,6 +56,30 @@ check('feedback opens a filled-in mail', ['mailto:test@example.com', 'I like the
 await page.keyboard.press('Escape');
 await page.waitForTimeout(400);
 check('back closes the form and not the game', await page.evaluate(() => !document.getElementById('feedback') && game.scene.isActive('Menu')));
+await page.waitForTimeout(400);
+await at(1170 + 420, 474);
+await scene('Modes');
+await page.waitForTimeout(500);
+await at(1170 + 780, 834);
+await scene('Menu');
+await page.waitForTimeout(400);
+check('mode can be changed in the menu and is kept', await page.evaluate(() => JSON.parse(localStorage.getItem('CapacitorStorage.save2')).mode === 'hard' && game.scene.getScene('Menu').children.list.some((o) => o.caption?.text === 'MODE: HARD')));
+await at(1170 + 420, 474);
+await scene('Modes');
+await page.waitForTimeout(500);
+await at(1170 - 260, 834);
+await scene('Menu');
+// A child of version 1.4.0 becomes age group 1 in easy mode. Others are asked for their group once.
+for (const [kid, want] of [[true, 'Menu 12 or under easy'], [false, 'Age null medium']]) {
+  const p = await browser.newPage();
+  await p.addInitScript((k) => localStorage.setItem('CapacitorStorage.save2', JSON.stringify({ kid: k, points: 700, stars: { mango: 2 } })), kid);
+  await p.goto('http://localhost:5199/');
+  await p.waitForFunction(() => window.game?.scene.isActive('Menu') || window.game?.scene.isActive('Age'));
+  const got = await p.evaluate(async () => { const { save } = await import('/src/game/store.ts'); return [game.scene.isActive('Menu') ? 'Menu' : 'Age', String(save.age), save.mode, save.points, save.stars.mango].join(' '); });
+  check(`version 1.4.0 save with kid=${kid} is taken over`, got === `${want} 700 2`, got);
+  if (kid) check('children see no feedback button', await p.evaluate(() => !game.scene.getScene('Menu').children.list.some((o) => o.caption?.text === 'FEEDBACK')));
+  await p.close();
+}
 // Progress from version 0.3.0 must survive the change to eight levels per place.
 const old = await browser.newPage();
 await old.addInitScript(() => localStorage.setItem('CapacitorStorage.save1', JSON.stringify({ stars: [3, null, 2, 0, 0, 1], best: [900, null, 800, 0, 0, 700], points: 2400, caught: { mango: 1, hare: 1, rat: 1 }, muted: false, hints: [] })));
@@ -206,7 +233,7 @@ await page.waitForTimeout(1800);
 check('NEXT opens level 2', await hunt('(h) => h.level.index === 1 && !h.over'));
 // Points buy an upgrade, once there are enough of them.
 const shop = await browser.newPage();
-await shop.addInitScript(() => localStorage.setItem('CapacitorStorage.save2', JSON.stringify({ points: 6000, kid: false })));
+await shop.addInitScript(() => localStorage.setItem('CapacitorStorage.save2', JSON.stringify({ points: 6000, age: '21–30' })));
 shop.on('pageerror', (e) => errors.push(e.message));
 await shop.setViewportSize({ width: 1170, height: 540 });
 await shop.goto('http://localhost:5199/?scene=Upgrades');
@@ -223,7 +250,7 @@ const shown = (key) => shop.evaluate((k) => game.scene.getScene(k).children.list
 check('every place shows the points that are left', (await shown('Upgrades')).filter((t) => t.startsWith('1,000 points')).length === 2, (await shown('Upgrades')).join(' | '));
 const guns = await browser.newPage({ viewport: { width: 1170, height: 540 } });
 guns.on('pageerror', (e) => errors.push(e.message));
-await guns.addInitScript(() => localStorage.setItem('CapacitorStorage.save2', JSON.stringify({ points: 14000, spent: 5000, up: { power: 1, speed: 0, focus: 0 }, kid: false })));
+await guns.addInitScript(() => localStorage.setItem('CapacitorStorage.save2', JSON.stringify({ points: 14000, spent: 5000, up: { power: 1, speed: 0, focus: 0 }, age: '21–30' })));
 await guns.goto('http://localhost:5199/?scene=Blasters');
 await guns.waitForFunction(() => window.game?.scene.isActive('Blasters'));
 await guns.waitForTimeout(400);

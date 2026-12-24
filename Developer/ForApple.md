@@ -1,6 +1,6 @@
 # Wily Wilds on iPhone and iPad: from here to the App Store
 
-**Version:** 1.4.0 on Android, no Apple version yet · **Test device:** iPad 9th generation · **Rules last checked:** 2026-12-23
+**Version:** 1.5.0 on Android, no Apple version yet · **Test device:** iPad 9th generation · **Rules last checked:** 2026-12-23
 
 ## Where we are
 

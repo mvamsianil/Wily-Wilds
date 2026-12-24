@@ -1,6 +1,6 @@
 # Wily Wilds (working title)
 
-**Version:** v1.4.0
+**Version:** v1.5.0
 
 A 2D hunting game for Android, and later iOS. A clever creature hides behind trees, cars or cookie jars.
 It hears your darts, remembers where you shot and runs for new cover. It also gets tired, thirsty and hungry,
@@ -34,7 +34,8 @@ Nobody gets hurt: you fire sleep darts at cartoon creatures, and a caught creatu
 - Stars: one for the catch, one for having half your darts left, one for half the time.
 - Points buy upgrades: power, speed and focus, five levels each. They cost 5,000 to 25,000 points and add 5% each. Your rank never drops.
 - Points also buy four more blasters, each with its own power, speed and accuracy. Upgrades work with all of them.
-- The game asks for the age only once. Players under 12 get one more dart, more time, a gentler creature, and stars from 40% instead of half.
+- Four game modes: easy, medium, difficult and hard. They change the darts, the time, the creature and how much help comes. Difficult pays 25% more points, hard 50%. Change it in the main menu at any time.
+- The game asks once for an age group and keeps it on the device. It doesn't change how hard the game is.
 
 ## What's in it
 
@@ -76,9 +77,10 @@ gradlew bundleRelease     # AAB for Google Play, needs a signing key first
 | `src/game/layout.ts` | Hiding places per theme and how a level is laid out |
 | `src/places/` | One file per place, from the classroom on |
 | `src/game/help.ts`, `upgrades.ts`, `blasters.ts` | Power-ups during a hunt, and what points can buy |
+| `src/game/modes.ts` | The four game modes and the age groups |
 | `src/game/feedback.ts`, `src/scenes/feedback.ts` | The feedback form and the mail it writes |
 | `src/art/` | Painters for creatures, props and backdrops |
-| `src/scenes/hunt.ts`, `hud.ts`, `menus.ts`, `extras.ts` | The hunt, what is on screen during it, all menus, and the age, upgrade and blaster screens |
+| `src/scenes/hunt.ts`, `hud.ts`, `menus.ts`, `extras.ts` | The hunt, what is on screen during it, all menus, and the age, mode, upgrade and blaster screens |
 
 **To add a place**: write one file like `src/places/beach.ts` with its creatures, hiding places, painters and backdrop, and list it in
 `src/places/index.ts`. The AI, levels, map and trophies pick it up from there. The first four places are older and live in `data.ts`,

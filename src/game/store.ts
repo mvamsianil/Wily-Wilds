@@ -1,14 +1,16 @@
 import { Preferences } from '@capacitor/preferences';
 import { LEVELS, PER } from './data';
 import type { Rack } from './blasters';
+import { AGES, MODES, type Age, type Mode } from './modes';
 
 /** Progress stays on the device. */
 interface Save extends Rack {
   /** By creature, so adding levels never mixes up someone's progress. */
   stars: Record<string, number>;
   best: Record<string, number>;
-  /** Under 12, for easier hunts. null until the player has been asked. Never leaves the device. */
-  kid: boolean | null;
+  /** null until the player has been asked. Never leaves the device. */
+  age: Age | null;
+  mode: Mode;
   caught: Record<string, number>;
   muted: boolean;
   vibrate: boolean;
@@ -18,12 +20,19 @@ const KEY = 'save2';
 /** Up to version 0.3.0 stars were stored by level number, in this order. */
 const OLD = 'mango lemur hare fox jaguar rat cat raccoon squirrel neon mouse hamster hedgehog glider truffle pup koala weasel badger lion'.split(' ');
 const byId = (list: (number | null)[] = []) => Object.fromEntries(list.flatMap((v, i) => (v && OLD[i] ? [[OLD[i], v]] : [])));
-export const save: Save = { stars: {}, best: {}, points: 0, spent: 0, up: { power: 0, speed: 0, focus: 0 }, guns: [], gun: 'classic', kid: null, caught: {}, muted: false, vibrate: true, hints: [] };
+export const save: Save = { stars: {}, best: {}, points: 0, spent: 0, up: { power: 0, speed: 0, focus: 0 }, guns: [], gun: 'classic', age: null, mode: 'medium', caught: {}, muted: false, vibrate: true, hints: [] };
+
+/** Up to version 1.4.0 the age was only "under 12" or not, and it set how hard the game was. */
+function adopt({ kid, ...saved }: Partial<Save> & { kid?: boolean | null }) {
+  if (kid) Object.assign(save, { age: AGES[0], mode: 'easy' });
+  Object.assign(save, saved);
+  if (!MODES[save.mode]) save.mode = 'medium';
+}
 
 export async function load() {
   try {
     const { value } = await Preferences.get({ key: KEY });
-    if (value) return void Object.assign(save, JSON.parse(value));
+    if (value) return adopt(JSON.parse(value));
     const old = (await Preferences.get({ key: 'save1' })).value;
     if (!old) return;
     const o = JSON.parse(old);

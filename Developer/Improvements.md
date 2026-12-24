@@ -143,6 +143,9 @@ A4 can wait until testers have tried A1 to A3. Better teaching may be enough.
 | 2026-12-24 | Power-ups came too often | Changed in 1.3.0: two per hunt instead of three, with a longer wait |
 | 2026-12-24 | New: blasters | Built in 1.3.0: five, with their own power, speed and accuracy |
 | 2026-12-24 | New: buy points with real money | **Later.** Needs Google Play's payment system, and a check of the Families rules, the privacy policy and the store forms. The game could no longer say "no purchases" |
+| 2026-12-24 | New: version and feedback | Built in 1.4.0. Feedback opens the player's mail app |
+| 2026-12-24 | New: game modes | Built in 1.5.0: easy, medium, difficult, hard. They replace the easier hunts for players under 12 |
+| 2026-12-24 | Age | Changed in 1.5.0: six groups, asked once, kept on the phone |
 
 ---
 

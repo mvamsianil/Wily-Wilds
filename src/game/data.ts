@@ -135,12 +135,6 @@ export const LEVELS: Level[] = THEMES.flatMap((th, ti) =>
 export const SPECIES = THEMES.flatMap((th) => th.species);
 export const themeOf = (id: ThemeId) => THEMES.find((x) => x.id === id)!;
 
-/** Players under 12 get a slightly easier hunt: one more dart, more time, and a creature that is slower, less clever and sleepier. */
-export function easier(l: Level): Level {
-  const { traits } = l.species;
-  return { ...l, darts: l.darts + 1, time: Math.round(l.time * 1.15), share: 0.4, species: { ...l.species, traits: { ...traits, speed: traits.speed * 0.93, smart: traits.smart * 0.85, wake: 0.8 } } };
-}
-
 /** 1 star for the catch, one for saving darts, one for being quick. */
 export const earned = (l: Level, dartsLeft: number, timeLeft: number) => [true, dartsLeft >= l.darts * l.share, timeLeft >= l.time * l.share];
 export const starsFor = (l: Level, dartsLeft: number, timeLeft: number) => earned(l, dartsLeft, timeLeft).filter(Boolean).length;

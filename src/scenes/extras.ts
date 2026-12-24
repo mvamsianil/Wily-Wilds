@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { sfx } from '../game/audio';
 import { BLASTERS, choose, owns } from '../game/blasters';
+import { AGES, MODE_IDS, MODES } from '../game/modes';
 import { persist, save } from '../game/store';
 import { balance, bonus, buy, COSTS, nextCost, STEP, UPGRADES, type Upgrade } from '../game/upgrades';
 import { header } from './menus';
-import { Button, C, fadeTo, label, onBack, panel, rebuildOnResize, title } from './ui';
+import { Button, C, fadeTo, label, MODE_COLOR, onBack, panel, rebuildOnResize, title } from './ui';
 
 /** Asked only once, before the first menu. The answer never leaves the device. */
 export class Age extends Phaser.Scene {
@@ -14,18 +15,49 @@ export class Age extends Phaser.Scene {
   create() {
     const { width: w, height: h } = this.scale;
     this.add.graphics().fillGradientStyle(0x2c2760, 0x2c2760, 0x14122b, 0x14122b, 1).fillRect(0, 0, w, h);
-    title(this, w / 2, 250, 'HOW OLD ARE YOU?', 96, '#ffc13d');
-    const pick = (kid: boolean) => {
-      save.kid = kid;
-      persist();
-      fadeTo(this, 'Menu');
-    };
-    new Button(this, w / 2 - 290, 520, { w: 500, h: 190, text: 'UNDER 12', size: 72, color: C.teal }, () => pick(true));
-    new Button(this, w / 2 + 290, 520, { w: 500, h: 190, text: '12 OR OLDER', size: 66, color: C.violet }, () => pick(false));
-    label(this, w / 2, 770, 'This sets how hard the hunts are. The answer stays on this device.\nYou are asked only once, and it can’t be changed later.', 38, '#cfc8ff');
+    title(this, w / 2, 210, 'HOW OLD ARE YOU?', 96, '#ffc13d');
+    AGES.forEach((age, i) => {
+      new Button(this, w / 2 + ((i % 3) - 1) * 470, 440 + Math.floor(i / 3) * 200, { w: 440, h: 160, text: age.toUpperCase(), size: 58, color: C.violet }, () => {
+        save.age = age;
+        persist();
+        fadeTo(this, 'Modes', { first: true });
+      });
+    });
+    label(this, w / 2, 840, 'You are asked only once. The answer stays on this device\nand doesn’t change how hard the game is.', 38, '#cfc8ff');
     this.cameras.main.fadeIn(250, 20, 18, 43);
     rebuildOnResize(this);
     onBack(this, () => this.game.events.emit('exit'));
+  }
+}
+
+/** How hard the hunts are. Shown once after the age, and from the main menu at any time. */
+export class Modes extends Phaser.Scene {
+  constructor() {
+    super('Modes');
+  }
+  create(data: { first?: boolean }) {
+    const { width: w } = this.scale;
+    header(this, 'GAME MODE', () => fadeTo(this, 'Menu'));
+    label(this, w / 2, 212, 'How hard should the hunts be? You can change it at any time and keep all your progress.', 34, '#cfc8ff');
+    const step = Math.min(520, (w - 60) / MODE_IDS.length);
+    const cw = step - 24;
+    MODE_IDS.forEach((id, i) => {
+      const m = MODES[id];
+      const x = w / 2 + (i - (MODE_IDS.length - 1) / 2) * step;
+      const used = !data.first && save.mode === id;
+      panel(this, x, 610, cw, 640);
+      if (used) this.add.graphics().lineStyle(8, C.amber, 1).strokeRoundedRect(x - cw / 2, 290, cw, 640, 38);
+      for (let k = 0; k < MODE_IDS.length; k++) this.add.circle(x + (k - 1.5) * 54, 360, 19, k <= i ? MODE_COLOR[id] : 0x1b1836).setStrokeStyle(4, 0x6a63a0);
+      title(this, x, 450, m.name, 64, used ? '#ffc13d' : '#fff6e0');
+      label(this, x, 588, m.about, 30, '#fff6e0', cw - 30);
+      label(this, x, 726, m.reward > 1 ? `+${Math.round((m.reward - 1) * 100)}% points` : 'Normal points', 34, m.reward > 1 ? '#6fe0c8' : '#cfc8ff');
+      new Button(this, x, 834, { w: cw - 60, h: 112, text: used ? 'IN USE' : 'CHOOSE', size: 48, color: used ? C.edge : MODE_COLOR[id] }, () => {
+        save.mode = id;
+        persist();
+        fadeTo(this, 'Menu');
+      });
+    });
+    rebuildOnResize(this, () => data);
   }
 }
 

@@ -3,10 +3,12 @@ import { FAR, MID, BACKDROPS } from '../art/backdrops';
 import { PAD, themeTextures } from '../art/textures';
 import { ambience, sfx } from '../game/audio';
 import { Brain, type Spot } from '../game/brain';
-import { LEVELS, pointsFor, starsFor, themeOf, type Level } from '../game/data';
+import { easier, earned, LEVELS, pointsFor, themeOf, type Level } from '../game/data';
+import { EXTRA_DARTS, EXTRA_TIME, HELP, ICE_TIME, MOON_TIME, nextHelp, type Help } from '../game/help';
 import { layout, MOVERS, treasures, type Placed, type Treasure } from '../game/layout';
 import { buzz } from '../game/native';
-import { once, record } from '../game/store';
+import { once, record, save } from '../game/store';
+import { bonus } from '../game/upgrades';
 import { clamp, HORIZON, LANES, scaleAt, seeded, VIEW_H, WORLD_W } from '../game/world';
 import { Critter, S, type Pose } from './critter';
 import type { Hud } from './hud';
@@ -46,6 +48,10 @@ export class Hunt extends Phaser.Scene {
   private bonus = 0;
   private streak = 0;
   private loot = new Map<number, { t: Treasure; img: Phaser.GameObjects.Image }>();
+  /** The power-up in the air, if any, which ones came already, and the wait for the next. */
+  private help: { kind: Help; box: Phaser.GameObjects.Container; v: number; life: number; aimed: boolean } | null = null;
+  private helped: Help[] = [];
+  private helpWait = 0;
   private lureId = 100;
   private lureImgs = new Map<number, Phaser.GameObjects.Image>();
 
@@ -58,7 +64,8 @@ export class Hunt extends Phaser.Scene {
   }
 
   create(data: { level: number }) {
-    this.level = LEVELS[data.level] ?? LEVELS[0];
+    const base = LEVELS[data.level] ?? LEVELS[0];
+    this.level = save.kid ? easier(base) : base;
     const { theme, species } = this.level;
     themeTextures(this, theme);
     const look = BACKDROPS[theme];
@@ -71,6 +78,9 @@ export class Hunt extends Phaser.Scene {
     this.pebbleWait = this.reload = this.bonus = this.streak = 0;
     this.busWait = 9;
     this.bus = undefined;
+    this.help = null;
+    this.helped = [];
+    this.helpWait = 9 + Math.random() * 5;
     this.lean = { x: 0, y: 0 };
     this.lureImgs.clear();
     this.pan = { id: -1, startX: 0, startY: 0, lastX: 0, dragging: false, v: 0 };
@@ -184,12 +194,14 @@ export class Hunt extends Phaser.Scene {
   }
 
   private act(x: number, y: number) {
+    // A tap on a power-up always throws a stone, whichever tool is chosen, so it never costs a dart.
+    if (this.help && Math.hypot(x - this.help.box.x, y - this.help.box.y) < 125) return this.throwAtHelp();
     if (this.tool === 'lure') return this.placeLure(x, y);
     if (this.tool === 'pebble') return this.throwPebble(x, y);
     if (this.reload > 0) return;
     if (this.darts <= 0) return sfx.empty();
     this.darts--;
-    this.reload = 0.42;
+    this.reload = 0.42 * (1 - bonus(save, 'speed'));
     sfx.shoot();
     buzz('light');
     const cam = this.cameras.main;
@@ -202,7 +214,7 @@ export class Hunt extends Phaser.Scene {
     const dart = this.add.image(from.x, from.y, 'dart').setDepth(2400).setScale(1.5).setRotation(Math.atan2(y - from.y, x - from.x));
     const ret = this.add.image(x, y, 'reticle').setDepth(2401).setScale(1.1);
     this.tweens.add({ targets: ret, scale: 0.55, alpha: 0, duration: 330, onComplete: () => ret.destroy() });
-    this.tweens.add({ targets: dart, x, y, scale: 0.62, duration: 150, onComplete: () => this.land(dart, x, y, ducked) });
+    this.tweens.add({ targets: dart, x, y, scale: 0.62, duration: 150 * (1 - bonus(save, 'speed')), onComplete: () => this.land(dart, x, y, ducked) });
   }
 
   /** What is in front at this point? Anything nearer than the creature blocks the dart. */
@@ -221,7 +233,7 @@ export class Hunt extends Phaser.Scene {
   private land(dart: Phaser.GameObjects.Image, x: number, y: number, ducked: boolean) {
     if (this.over) return dart.destroy();
     const blocked = this.blockerAt(x, y);
-    const part = blocked || ducked || this.brain.hop > 0.15 && this.brain.hop < 0.9 ? null : this.critter.hitTest(x, y);
+    const part = blocked || ducked || this.brain.hop > 0.15 && this.brain.hop < 0.9 ? null : this.critter.hitTest(x, y, 1 + bonus(save, 'focus'));
     if (part && this.brain.safe) {
       // The dart bounces off, and the noise sends it running.
       this.brain.hit(false);
@@ -233,7 +245,7 @@ export class Hunt extends Phaser.Scene {
     }
     if (part) {
       dart.destroy();
-      const power = this.brain.hit(part === 'head');
+      const power = this.brain.hit(part === 'head', 1 + bonus(save, 'power'));
       this.streak++;
       const pts = Math.round(power * 60) * this.streak;
       this.bonus += pts;
@@ -253,6 +265,69 @@ export class Hunt extends Phaser.Scene {
     else this.dust.emitParticleAt(x, y, 5);
     this.tweens.add({ targets: dart, alpha: 0, delay: 1200, duration: 400, onComplete: () => dart.destroy() });
     if (!ducked) this.brain.hear(x, y, 'dart');
+  }
+
+  /** Now and then help floats by where the player is looking. It comes sooner when darts or time run low. */
+  private assist(dt: number) {
+    const a = this.help;
+    if (!a) {
+      const timeShare = this.clockLeft / this.level.time;
+      this.helpWait -= dt * (this.darts <= 2 || timeShare < 0.3 ? 3 : 1);
+      if (this.helpWait > 0) return;
+      this.helpWait = 11 + Math.random() * 6;
+      const kind = nextHelp(this.helped, this.darts, timeShare, Math.random);
+      if (!kind) return void (this.helpWait = Infinity);
+      this.helped.push(kind);
+      const cam = this.cameras.main;
+      const right = Math.random() < 0.5;
+      const icon = this.add.image(0, 0, HELP[kind].icon);
+      icon.setScale(96 / Math.max(icon.width, icon.height));
+      const box = this.add.container(cam.midPoint.x + (right ? -1 : 1) * this.scale.width * 0.28, 390, [this.add.image(0, 0, 'dot').setScale(8).setTint(HELP[kind].tint).setAlpha(0.6), this.add.image(0, 0, 'bubble').setScale(0.52), icon]);
+      box.setDepth(2350).setScale(0);
+      this.tweens.add({ targets: box, scale: 1, duration: 320, ease: 'Back.out' });
+      this.help = { kind, box, v: right ? 75 : -75, life: 10, aimed: false };
+      sfx.chime(this.panOf(box.x));
+      this.hint('help', 'Help is floating by! Tap it to throw a stone at it.');
+      return;
+    }
+    if (a.aimed) return;
+    a.life -= dt;
+    a.box.x = clamp(a.box.x + a.v * dt, 100, WORLD_W - 100);
+    a.box.y = 390 + Math.sin(a.life * 2.2) * 26;
+    a.box.setAlpha(a.life < 2 ? 0.55 + 0.45 * Math.cos(a.life * 14) : 1);
+    if (a.life > 0) return;
+    a.box.destroy();
+    this.help = null;
+  }
+
+  private throwAtHelp() {
+    const a = this.help!;
+    if (a.aimed) return;
+    if (this.pebbleWait > 0) {
+      this.pop(a.box.x, a.box.y - 130, 'Next stone in a moment', '#ffffff', 40);
+      return sfx.empty();
+    }
+    a.aimed = true;
+    this.tool = 'dart';
+    this.pebbleWait = 3;
+    sfx.toss();
+    const stone = this.add.image(this.cameras.main.midPoint.x, VIEW_H, 'pebble').setDepth(2400).setScale(1.6);
+    this.tweens.add({ targets: stone, x: a.box.x, y: a.box.y, scale: 0.9, angle: 300, duration: 300, onComplete: () => {
+      stone.destroy();
+      this.help = null;
+      const { x, y } = a.box;
+      a.box.destroy();
+      if (this.over) return;
+      if (a.kind === 'clock') this.clockLeft += EXTRA_TIME;
+      else if (a.kind === 'darts') this.darts += EXTRA_DARTS;
+      else if (a.kind === 'ice') this.brain.chill = ICE_TIME;
+      else this.brain.dream = MOON_TIME;
+      sfx.power(this.panOf(x));
+      buzz('medium');
+      this.pop(x, y, HELP[a.kind].text, '#ffc13d', 58);
+      const ring = this.add.circle(x, y, 60).setStrokeStyle(12, HELP[a.kind].tint).setDepth(2340);
+      this.tweens.add({ targets: ring, scale: 3, alpha: 0, duration: 380, onComplete: () => ring.destroy() });
+    } });
   }
 
   private throwPebble(x: number, y: number) {
@@ -313,8 +388,10 @@ export class Hunt extends Phaser.Scene {
     this.place(dt);
     this.traffic(dt);
     if (this.over) return;
+    this.assist(dt);
     if (this.clockLeft <= 0) this.lose('Time ran out and it slipped away.');
-    else if (this.darts === 0 && this.reload < -1.2) this.lose('You ran out of darts.');
+    // While more darts are floating by, there is still a chance.
+    else if (this.darts === 0 && this.reload < -1.2 && this.help?.kind !== 'darts') this.lose('You ran out of darts.');
   }
 
   private react() {
@@ -375,6 +452,7 @@ export class Hunt extends Phaser.Scene {
     this.lean.y += (oy - this.lean.y) * ease;
     const jump = b.hop > 0 ? Math.sin((1 - b.hop) * Math.PI) * 120 : 0;
     c.mood = b.stamina < 0.25 || b.sleep > 0.7 ? 'tired' : b.alert > 0.45 ? 'alert' : 'calm';
+    c.frost(b.chill > 0);
     c.animate(pose, dt, 1 - b.sleep * 0.3);
     const crouch = pose === 'crouch' ? 0.84 : 1;
     c.setPosition(b.x + this.lean.x, b.y + this.lean.y - jump * s).setScale(S * s * b.dir * crouch, S * s * crouch).setDepth(b.y - 6);
@@ -431,7 +509,8 @@ export class Hunt extends Phaser.Scene {
     this.over = true;
     const c = this.critter;
     const left = Math.max(0, this.clockLeft);
-    const stars = starsFor(this.level, this.darts, left);
+    const got = earned(this.level, this.darts, left);
+    const stars = got.filter(Boolean).length;
     const points = pointsFor(this.level, this.darts, left, this.bonus);
     const { gain, first } = record(this.level.index, stars, points);
     sfx.win();
@@ -440,6 +519,8 @@ export class Hunt extends Phaser.Scene {
     this.shield.setVisible(false);
     this.shadow.setVisible(false);
     c.setDepth(2200);
+    c.frost(false);
+    this.help?.box.setVisible(false);
     const sc = Math.abs(c.scaleY) / S;
     const ball = this.add.image(c.x, c.y - 105 * sc, 'bubble').setDepth(2201).setScale(0.1);
     this.tweens.add({ targets: ball, scale: 0.86 * sc, duration: 420, ease: 'Back.out' });
@@ -449,11 +530,11 @@ export class Hunt extends Phaser.Scene {
     const snooze = (_: number, ms: number) => c.active && c.animate('sleep', Math.min(ms, 50) / 1000);
     this.events.on('update', snooze);
     this.events.once('shutdown', () => this.events.off('update', snooze));
-    this.time.delayedCall(1600, () => this.hud.result(true, { stars, points, gain, first, reason: '' }));
+    this.time.delayedCall(1600, () => this.hud.result(true, { got, points, gain, first, reason: '' }));
   }
   private lose(reason: string) {
     this.over = true;
     sfx.lose();
-    this.time.delayedCall(500, () => this.hud.result(false, { stars: 0, points: 0, gain: 0, first: false, reason }));
+    this.time.delayedCall(500, () => this.hud.result(false, { got: [], points: 0, gain: 0, first: false, reason }));
   }
 }

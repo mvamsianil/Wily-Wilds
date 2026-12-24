@@ -144,7 +144,7 @@ export class Hud extends Phaser.Scene {
     all.push(new Button(this, w / 2, h / 2 + 244, { w: 460, text: 'LEAVE HUNT', color: C.coral }, () => this.leave('Map')));
   }
 
-  result(won: boolean, r: { stars: number; points: number; gain: number; first: boolean; reason: string }) {
+  result(won: boolean, r: { got: boolean[]; points: number; gain: number; first: boolean; reason: string }) {
     this.overlay = true;
     this.toastBox?.destroy();
     const { width: w, height: h } = this.scale;
@@ -165,17 +165,20 @@ export class Hud extends Phaser.Scene {
     title(this, tx, cy - 270, won ? (r.first ? 'NEW TROPHY!' : 'CAUGHT!') : 'IT GOT AWAY!', 78, won ? '#ffc13d' : '#ff8a7d');
     label(this, tx, cy - 195, level.species.name, 40);
     if (won) {
+      const part = level.share === 0.5 ? 'Half the' : `${Math.round(level.share * 100)}% of the`;
       for (let i = 0; i < 3; i++) {
         this.add.image(tx + (i - 1) * 150, cy - 80 - (i === 1 ? 22 : 0), 'star0').setScale(1.1);
-        if (i < r.stars)
+        // Each star stands for one thing, so only what was really earned lights up.
+        const [name, small] = [['Caught', ''], [part, 'darts left'], [part, 'time left']][i];
+        label(this, tx + (i - 1) * 150, cy + 18, small ? `${name}\n${small}` : name, 24, r.got[i] ? '#ffc13d' : '#a59fd0');
+        if (r.got[i])
           this.time.delayedCall(350 + i * 330, () => {
             const s = this.add.image(tx + (i - 1) * 150, cy - 80 - (i === 1 ? 22 : 0), 'star').setScale(2.6).setAlpha(0);
             this.tweens.add({ targets: s, scale: 1.1, alpha: 1, duration: 260, ease: 'Back.out' });
             sfx.star(i);
           });
       }
-      label(this, tx, cy + 28, 'Caught  ·  Half the darts left  ·  Half the time left', 25, '#cfc8ff');
-      const pts = title(this, tx, cy + 96, '0', 72);
+      const pts = title(this, tx, cy + 98, '0', 66);
       this.tweens.addCounter({ from: 0, to: r.points, duration: 1100, delay: 300, onUpdate: (tw) => pts.setText(Math.round(tw.getValue() ?? 0).toLocaleString('en')) });
       label(this, tx, cy + 154, r.gain ? `+${r.gain.toLocaleString('en')} to your ${save.points.toLocaleString('en')} points` : 'Beat your best score to earn more points', 30, '#cfc8ff');
       this.add.particles(x, cy - 380, 'chip', { x: { min: -700, max: 700 }, speedY: { min: 200, max: 460 }, speedX: { min: -60, max: 60 }, rotate: { start: 0, end: 720 }, lifespan: 3200, quantity: 3, frequency: 40, tint: [0xffc13d, 0xff6b5e, 0x36c5b0, 0x7a5cff, 0xffffff], duration: 1700 });
@@ -184,7 +187,12 @@ export class Hud extends Phaser.Scene {
       label(this, tx, cy + 50, `Hunter's note: ${level.species.bio}`, 34, '#cfc8ff', 540);
     }
     const next = won && level.index < LEVELS.length - 1;
-    new Button(this, tx - 150, cy + 262, { w: 270, h: 112, text: next ? 'NEXT' : 'RETRY', color: C.coral, size: 48 }, () => this.leave('Hunt', { level: level.index + (next ? 1 : 0) }));
-    new Button(this, tx + 150, cy + 262, { w: 270, h: 112, text: 'MAP', color: C.violet, size: 48 }, () => this.leave('Map'));
+    const buttons: [string, number, () => void][] = [
+      ['RETRY', next ? C.teal : C.coral, () => this.leave('Hunt', { level: level.index })],
+      ['MAP', C.violet, () => this.leave('Map')],
+    ];
+    if (next) buttons.unshift(['NEXT', C.coral, () => this.leave('Hunt', { level: level.index + 1 })]);
+    const step = next ? 212 : 300;
+    buttons.forEach(([text, color, go], i) => new Button(this, tx + (i - (buttons.length - 1) / 2) * step, cy + 262, { w: step - 14, h: 112, text, color, size: next ? 42 : 48 }, go));
   }
 }

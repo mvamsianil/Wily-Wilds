@@ -91,15 +91,22 @@ export class Critter extends Phaser.GameObjects.Container {
     this.addAt(img, 0);
   }
 
-  /** Was the creature touched at this world position? */
-  hitTest(x: number, y: number): 'head' | 'body' | null {
+  /** Was the creature touched at this world position? `reach` above 1 makes it easier to hit. */
+  hitTest(x: number, y: number, reach = 1): 'head' | 'body' | null {
     const lx = (x - this.x) / this.scaleX;
     const ly = (y - this.y) / this.scaleY;
-    if (Math.hypot(lx - this.head.x, ly - this.head.y + 12) < HEAD_R) return 'head';
-    if (Math.hypot(lx - this.bodyImg.x, ly - this.bodyImg.y) < BODY_R || (Math.abs(lx) < 70 && ly > this.bodyImg.y && ly < 12)) return 'body';
+    if (Math.hypot(lx - this.head.x, ly - this.head.y + 12) < HEAD_R * reach) return 'head';
+    if (Math.hypot(lx - this.bodyImg.x, ly - this.bodyImg.y) < BODY_R * reach || (Math.abs(lx) < 70 * reach && ly > this.bodyImg.y && ly < 12)) return 'body';
     return null;
   }
 
+  private icy = false;
+  /** Light blue while it is frozen. */
+  frost(on: boolean) {
+    if (on === this.icy) return;
+    this.icy = on;
+    for (const p of this.parts) on ? p.setTint(0x9fdcff) : p.clearTint();
+  }
   silhouette(color: number) {
     for (const p of this.parts) p.setTint(color).setTintMode(Phaser.TintModes.FILL);
     return this;

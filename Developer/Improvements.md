@@ -1,6 +1,6 @@
 # Wily Wilds: how to make it better than other shooting games
 
-**Game version:** 1.0.1 · **Written:** 2026-12-24 · **Status:** findings and ideas to discuss, nothing is decided or built
+**Game version:** 1.0.1 · **Written:** 2026-12-24 · **Status:** findings for version 1.0.1. See [Decisions](#decisions) for what is built since
 
 ## In short
 
@@ -132,7 +132,13 @@ A4 can wait until testers have tried A1 to A3. Better teaching may be enough.
 
 | Date | Idea | Decision |
 |---|---|---|
-| | | |
+| 2026-12-24 | A5 The creature teases you | Built in 1.1.0: it laughs, sticks out its tongue or waves, one at random |
+| 2026-12-24 | New: treasure it collects | Built in 1.1.0: one to three things per level, each slows it down |
+| 2026-12-24 | A3 Teach patience | Built in 1.1.0, in the guide |
+| 2026-12-24 | New: power-ups you hit with a stone | Built in 1.2.0: time, ice, darts, moon |
+| 2026-12-24 | C3 Spend points | Built in 1.2.0, but for stronger darts instead of looks: power, speed, focus |
+| 2026-12-24 | A1 Right star, and RETRY | Built in 1.2.0 |
+| 2026-12-24 | Who is it for? | All ages. Under 12 gets easier hunts, built in 1.2.0. This replaces D3 |
 
 ---
 

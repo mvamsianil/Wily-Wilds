@@ -1,6 +1,6 @@
 # Wily Wilds (working title)
 
-**Version:** v1.1.0
+**Version:** v1.2.0
 
 A 2D hunting game for Android, and later iOS. A clever creature hides behind trees, cars or cookie jars.
 It hears your darts, remembers where you shot and runs for new cover. It also gets tired, thirsty and hungry,
@@ -30,7 +30,10 @@ Nobody gets hurt: you fire sleep darts at cartoon creatures, and a caught creatu
 - Fire at it while it peeks and it laughs, sticks out its tongue or waves at you.
 - It picks up treasure such as a vase or a flower. Everything it carries slows it down, by 30% at most.
 - It gives no sign when it moves, and may turn back halfway. Watch the gaps between hiding places.
+- Help floats by now and then. Tap it to throw a stone at it: a clock adds 10 seconds, a snowflake slows the creature, darts add two, a moon keeps it sleepy. Three come per hunt at most.
 - Stars: one for the catch, one for having half your darts left, one for half the time.
+- Points buy upgrades: power, speed and focus, five levels each. They cost 5,000 to 25,000 points and add 5% each. Your rank never drops.
+- Players under 12 get one more dart, more time, a gentler creature, and stars from 40% instead of half.
 
 ## What's in it
 
@@ -68,8 +71,9 @@ gradlew bundleRelease     # AAB for Google Play, needs a signing key first
 | `src/game/data.ts` | Places, creatures, their character, levels, stars and points |
 | `src/game/layout.ts` | Hiding places per theme and how a level is laid out |
 | `src/places/` | One file per place, from the classroom on |
+| `src/game/help.ts`, `upgrades.ts` | Power-ups during a hunt, and what points can buy |
 | `src/art/` | Painters for creatures, props and backdrops |
-| `src/scenes/hunt.ts`, `hud.ts`, `menus.ts` | The hunt, what is on screen during it, and all menus |
+| `src/scenes/hunt.ts`, `hud.ts`, `menus.ts`, `extras.ts` | The hunt, what is on screen during it, all menus, and the age and upgrade screens |
 
 **To add a place**: write one file like `src/places/beach.ts` with its creatures, hiding places, painters and backdrop, and list it in
 `src/places/index.ts`. The AI, levels, map and trophies pick it up from there. The first four places are older and live in `data.ts`,

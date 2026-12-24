@@ -87,6 +87,9 @@ export const sfx = {
     tone(830, 620, 0.26, 0.2, 'sine', 0.2, pan);
   },
   grab: (pan = 0) => [660, 990].forEach((f, i) => tone(f, f * 1.05, 0.12, 0.18, 'triangle', i * 0.08, pan)),
+  /** Help floats into view, and is hit */
+  chime: (pan = 0) => [1047, 1319].forEach((f, i) => tone(f, f, 0.3, 0.1, 'sine', i * 0.12, pan)),
+  power: (pan = 0) => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.2, 0.2, 'triangle', i * 0.06, pan)),
   toss: () => hiss(900, 0.22, 0.2, 0.6),
   horn: (pan = 0) => [392, 494].forEach((f) => tone(f, f, 0.45, 0.07, 'sawtooth', 0, pan)),
   motor: (pan = 0) => tone(70, 95, 1.1, 0.12, 'sawtooth', 0, pan),

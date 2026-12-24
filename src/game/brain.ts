@@ -35,6 +35,8 @@ export interface Traits {
   smart: number;
   /** Sleep darts needed (weak moments and head hits count for more). */
   hits: number;
+  /** How quickly it shakes off sleep, 1 = normal. */
+  wake?: number;
 }
 
 export type BrainEvent = 'bolt' | 'arrive' | 'exhausted' | 'recovered' | 'dodge' | 'peek' | 'lureEaten' | 'tease' | 'grab' | 'caught';
@@ -61,6 +63,9 @@ export class Brain {
   tease: Tease | null = null;
   /** Treasure it has picked up, oldest first. */
   readonly carried: Spot[] = [];
+  /** Seconds left of being frozen (slow), and of a sleep that doesn't wear off. */
+  chill = 0;
+  dream = 0;
   /** Time until it pops up to tease, or below zero if it won't. */
   private teaseIn = -1;
   private timer = 2;
@@ -133,7 +138,9 @@ export class Brain {
     this.hunger = clamp(this.hunger + (dt / 46) * t.hunger * effort);
     this.alert = clamp(this.alert - dt * (0.085 - 0.03 * t.smart));
     // It slowly shakes the sleep off, so a hunt can't be won by plinking away from time to time.
-    this.sleep = clamp(this.sleep - dt * 0.016);
+    if (this.dream <= 0) this.sleep = clamp(this.sleep - dt * 0.016 * (t.wake ?? 1));
+    this.dream -= dt;
+    this.chill -= dt;
     this.hopCooldown -= dt;
     this.hop = Math.max(0, this.hop - dt / HOP_TIME);
     for (const [id, d] of this.danger) this.danger.set(id, d * Math.exp(-dt / (12 + 22 * t.smart)));
@@ -236,8 +243,8 @@ export class Brain {
     return true;
   }
 
-  /** Hit by a sleep dart. Returns how much it counted for. */
-  hit(head: boolean): number {
+  /** Hit by a sleep dart. `boost` is the player's power upgrade. Returns how much it counted for, without the upgrade. */
+  hit(head: boolean, boost = 1): number {
     if (this.state === 'caught') return 0;
     if (this.safe) {
       this.alert = 1;
@@ -245,7 +252,7 @@ export class Brain {
       return 0;
     }
     const power = (head ? 1.5 : 1) + (this.weak ? 1 : 0);
-    this.sleep = clamp(this.sleep + power / this.traits.hits);
+    this.sleep = clamp(this.sleep + (power * boost) / this.traits.hits);
     this.alert = 1;
     if (this.sleep >= 0.999) {
       this.sleep = 1;
@@ -304,8 +311,8 @@ export class Brain {
   private decide() {
     const need = this.pickNeed();
     if (need) return this.goTo(need, this.alert > 0.45);
-    const loot = this.alert < 0.4 && this.nearestTreasure();
-    if (loot && this.rng() < 0.4) return this.goTo(loot, false);
+    const loot = this.alert < 0.6 && this.nearestTreasure();
+    if (loot && this.rng() < 0.75) return this.goTo(loot, false);
     const here = this.spot && this.spot.kind === 'cover' ? this.dangerOf(this.spot) : 1;
     // Curious when calm: looks around before it moves on.
     if (here < 0.5 && this.rng() < 0.62) {
@@ -407,7 +414,7 @@ export class Brain {
       return;
     }
     // Sleepy creatures stumble along more slowly.
-    const pace = (this.running ? 690 * t.speed : 270) * (1 - 0.35 * this.sleep) * (1 - this.load) * scaleAt(this.y);
+    const pace = (this.running ? 690 * t.speed : 270) * (1 - 0.35 * this.sleep) * (1 - this.load) * (this.chill > 0 ? 0.5 : 1) * scaleAt(this.y);
     this.stamina = clamp(this.stamina - (dt * (this.running ? 0.17 : 0.03)) / t.stamina);
     const dx = s.x - this.x;
     const dy = s.y - this.y;

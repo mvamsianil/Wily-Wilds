@@ -189,6 +189,15 @@ export function uiTextures(scene: Scene) {
     }
   });
   icon(scene, 'energy', (c) => poly(c, [[56, 4], [18, 54], [44, 54], [36, 92], [78, 38], [52, 38]], '#ffc83d', '#a8611a', 5));
+  icon(scene, 'ice', (c) => {
+    for (let i = 0; i < 6; i++) {
+      const at = (r: number, turn = 0) => [48 + Math.cos((i * TAU) / 6 + turn) * r, 48 + Math.sin((i * TAU) / 6 + turn) * r];
+      for (const [col, w] of [['#2f7fb8', 15], ['#c9f4ff', 8]] as const) {
+        line(c, [[48, 48], at(38)], col, w);
+        line(c, [at(36, -0.32), at(22), at(36, 0.32)], col, w * 0.8);
+      }
+    }
+  });
   icon(scene, 'moon', (c) => {
     c.beginPath();
     c.arc(46, 48, 38, 0.35 * Math.PI, 1.62 * Math.PI);

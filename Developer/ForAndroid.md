@@ -1,10 +1,10 @@
 # Wily Wilds on Android: from here to Google Play
 
-**Version:** 1.1.0 (code 7) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
+**Version:** 1.2.0 (code 8) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
 
 ## Where we are
 
-**Progress: 12 of 62 steps (19%)**
+**Progress: 13 of 62 steps (21%)**
 
 `████░░░░░░░░░░░░░░░░`
 
@@ -14,7 +14,7 @@
 
 | Stage | Done | Status |
 |---|---|---|
-| 1. Decide first | 0 of 5 | ⬜ Not started |
+| 1. Decide first | 1 of 5 | 🟡 Started |
 | 2. Build the game | 7 of 7 | ✅ Done |
 | 3. Test before release | 4 of 11 | 🟡 Started |
 | 4. Signed release build | 0 of 6 | ⬜ Not started |
@@ -39,10 +39,12 @@ These are hard or impossible to change after the first upload.
 - [ ] **You** Confirm the final name. "Wily Wilds" is still a working title. A web search on 2026-12-23 found no app with this name
 - [ ] **You** Search for the name in Google Play, the App Store and your country's trademark database
 - [ ] **You** Confirm the app ID `com.wilywilds.game`. It is **permanent** after the first upload
-- [ ] **You** Decide who the game is for. See the note below
+- [x] **You** Decide who the game is for: all ages, with easier hunts for players under 12 (2026-12-24). See the note below
 - [ ] **You** Decide if it is free, paid or has ads. Version 1.0.0 is free with no ads or purchases. A free app can't be made paid later
 
 > **Who is it for?** Cartoon animals appeal to children. Google can reject an app that says "13 and over" when its listing looks made for children, and it reviews [the declared age groups][audience]. If you include children under 13, the [Families rules][families] apply. That is easier for us than for most games, because this one has no ads, accounts, chat or data collection.
+>
+> **All ages includes children under 13, so the Families rules apply.** The game asks if the player is under 12 only to set the difficulty. The answer stays on the phone. Mention it in the privacy policy.
 
 ## 2. Build the game
 
@@ -58,8 +60,8 @@ These are hard or impossible to change after the first upload.
 
 **Automatic checks.** Run them before every release:
 
-- [x] **Dev** Unit tests: creature AI, levels and difficulty (34 of 34)
-- [x] **Dev** Gameplay in a real browser with taps and drags (23 of 23)
+- [x] **Dev** Unit tests: creature AI, levels and difficulty (41 of 41)
+- [x] **Dev** Gameplay in a real browser with taps and drags (28 of 28)
 - [x] **Dev** Tour of all 15 places: no errors, memory stays level
 
 **On a real phone:**

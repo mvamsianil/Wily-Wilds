@@ -35,6 +35,8 @@ export interface Level {
   darts: number;
   time: number;
   lures: number;
+  /** Share of the darts and of the time that must be left for a star. */
+  share: number;
 }
 
 export interface Theme {
@@ -127,15 +129,21 @@ export const LEVELS: Level[] = THEMES.flatMap((th, ti) =>
     darts: Math.round(5.5 + species.traits.hits) + (species.rarity === 3 ? 1 : 0),
     time: 74 + species.rarity * 8,
     lures: species.rarity === 1 ? 1 : 2,
+    share: 0.5,
   })),
 );
 export const SPECIES = THEMES.flatMap((th) => th.species);
 export const themeOf = (id: ThemeId) => THEMES.find((x) => x.id === id)!;
 
-/** 1 star for the catch, one for saving darts, one for being quick. */
-export function starsFor(l: Level, dartsLeft: number, timeLeft: number) {
-  return 1 + (dartsLeft >= l.darts * 0.5 ? 1 : 0) + (timeLeft >= l.time * 0.5 ? 1 : 0);
+/** Players under 12 get a slightly easier hunt: one more dart, more time, and a creature that is slower, less clever and sleepier. */
+export function easier(l: Level): Level {
+  const { traits } = l.species;
+  return { ...l, darts: l.darts + 1, time: Math.round(l.time * 1.15), share: 0.4, species: { ...l.species, traits: { ...traits, speed: traits.speed * 0.93, smart: traits.smart * 0.85, wake: 0.8 } } };
 }
+
+/** 1 star for the catch, one for saving darts, one for being quick. */
+export const earned = (l: Level, dartsLeft: number, timeLeft: number) => [true, dartsLeft >= l.darts * l.share, timeLeft >= l.time * l.share];
+export const starsFor = (l: Level, dartsLeft: number, timeLeft: number) => earned(l, dartsLeft, timeLeft).filter(Boolean).length;
 export function pointsFor(l: Level, dartsLeft: number, timeLeft: number, bonus: number) {
   return l.species.rarity * 500 + dartsLeft * 40 + Math.floor(timeLeft) * 5 + bonus;
 }

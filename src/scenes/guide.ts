@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { propTexture } from '../art/textures';
 import { sfx } from '../game/audio';
+import { save } from '../game/store';
 import { Critter, type Pose } from './critter';
 import { Button, C, label, onBack, panel, title } from './ui';
 
@@ -101,9 +102,23 @@ export class Guide extends Phaser.Scene {
         ],
       },
       {
+        name: 'EXTRA HELP',
+        cards: [
+          { head: 'It floats by', text: 'Now and then help flies past. Tap it to throw a stone. It never costs a dart.', draw: (x, y) => {
+            this.pic('i-clock', x + 20, y - 30, 1);
+            this.pic('bubble', x + 20, y - 30, 0.52);
+            this.pic('pebble', x - 70, y + 90, 1.8);
+          } },
+          { head: 'What it does', text: 'Clock: more time. Snowflake: slows it down. Darts: two more. Moon: it stays sleepy.', draw: (x, y) => {
+            for (const [k, dx, dy] of [['i-clock', -70, -65], ['i-ice', 70, -65], ['dart', -70, 65], ['i-moon', 70, 65]] as const) this.pic(k, x + dx, y + dy, 1.05);
+          } },
+          { head: 'Upgrades', text: 'Spend your points in the main menu on stronger, faster and wider darts.', draw: (x, y) => void this.pic('blaster', x, y, 0.8) },
+        ],
+      },
+      {
         name: 'STARS AND TROPHIES',
         cards: [
-          { head: 'Three stars', text: 'One for the catch, one for having half your darts left, one for half the time.', draw: (x, y) => {
+          { head: 'Three stars', text: `One for the catch, one for having ${save.kid ? '40%' : 'half'} of your darts left, one for ${save.kid ? '40%' : 'half'} of the time.`, draw: (x, y) => {
             for (const i of [-1, 0, 1]) this.pic('star', x + i * 112, y - (i ? 0 : 26), 0.98);
           } },
           { head: 'Trophies', text: 'Every new creature goes to your trophy room. Tap it there to read its secret.', draw: (x, y) => {

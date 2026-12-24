@@ -27,7 +27,7 @@ export class Boot extends Phaser.Scene {
         const q = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
         const go = q?.get('scene');
         if (go) this.scene.start(go, { level: Number(q!.get('level') ?? 0) });
-        else this.scene.start('Menu');
+        else this.scene.start(save.kid === null ? 'Age' : 'Menu');
       }
     });
   }
@@ -63,9 +63,11 @@ export class Menu extends Phaser.Scene {
     this.tweens.add({ targets: t, scale: 1.03, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     label(this, w / 2, 318, 'They hide. They run. They get thirsty.', 44).setDepth(8).setShadow(0, 3, '#1d1a38', 6);
     new Button(this, w / 2, 470, { w: 420, h: 138, text: 'HUNT', size: 68, color: C.coral }, () => fadeTo(this, 'Map')).setDepth(8);
-    new Button(this, w / 2 + 222, 630, { w: 420, h: 100, text: 'HOW TO PLAY', color: C.teal, size: 42 }, () => openGuide(this)).setDepth(8);
-    new Button(this, w / 2 - 222, 630, { w: 420, h: 100, text: 'TROPHIES', icon: 'i-trophy', color: C.violet, size: 42 }, () => fadeTo(this, 'Trophies')).setDepth(8);
+    new Button(this, w / 2 + 444, 630, { w: 420, h: 100, text: 'HOW TO PLAY', color: C.teal, size: 42 }, () => openGuide(this)).setDepth(8);
+    new Button(this, w / 2, 630, { w: 420, h: 100, text: 'UPGRADES', icon: 'i-energy', color: C.blue, size: 42 }, () => fadeTo(this, 'Upgrades')).setDepth(8);
+    new Button(this, w / 2 - 444, 630, { w: 420, h: 100, text: 'TROPHIES', icon: 'i-trophy', color: C.violet, size: 42 }, () => fadeTo(this, 'Trophies')).setDepth(8);
     label(this, safe(this).left + 36, 1056, 'Vamsi  ·  mvamsianil@gmail.com', 28, '#fff6e0').setOrigin(0, 1).setShadow(0, 2, '#1d1a38', 5).setDepth(8);
+    new Button(this, safe(this).left + 190, 90, { w: 300, h: 88, text: save.kid ? 'AGE: UNDER 12' : 'AGE: 12+', color: C.edge, size: 34 }, () => fadeTo(this, 'Age')).setDepth(8);
     const edge = w - safe(this).right;
     switches(this, [edge - 100, 96], [edge - 226, 96]).forEach((b) => b.setDepth(8));
     this.input.once('pointerdown', unlock);
@@ -79,7 +81,7 @@ export class Menu extends Phaser.Scene {
 }
 
 /** Title bar. With `cover`, lists can scroll away underneath it. */
-function header(s: Phaser.Scene, text: string, back: () => void, cover = false) {
+export function header(s: Phaser.Scene, text: string, back: () => void, cover = false) {
   const { width: w, height: h } = s.scale;
   s.add.graphics().fillGradientStyle(0x2c2760, 0x2c2760, 0x14122b, 0x14122b, 1).fillRect(0, 0, w, h).setDepth(-1);
   if (cover) s.add.graphics().fillStyle(0x2b265d, 1).fillRect(0, 0, w, 168).fillStyle(0x0e0b22, 0.35).fillRect(0, 168, w, 6).setDepth(1);

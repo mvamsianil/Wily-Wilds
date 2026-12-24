@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Brain, type Spot, type Traits } from '../src/game/brain';
-import { LEVELS, PER, SPECIES, starsFor, THEMES } from '../src/game/data';
+import { earned, easier, LEVELS, PER, SPECIES, starsFor, THEMES } from '../src/game/data';
+import { HELP, MAX_HELP, nextHelp, type Help } from '../src/game/help';
 import { COVERS, layout, treasures } from '../src/game/layout';
+import { balance, bonus, buy, UPGRADES, type Wallet } from '../src/game/upgrades';
 import { seeded } from '../src/game/world';
 
 const DT = 1 / 60;
@@ -164,6 +166,26 @@ describe('creature brain', () => {
     expect(speed(b) / light).toBeCloseTo(0.7, 1);
   });
 
+  it('runs at half speed while frozen, and stays sleepy under the moon', () => {
+    const go = (chill: number) => {
+      const b = make(3);
+      const s = b.spots.find((x) => x.kind === 'cover' && Math.abs(x.x - b.x) > 900)!;
+      Object.assign(b, { state: 'move', target: s, spot: null, running: true, whim: 9, chill });
+      const [x, y] = [b.x, b.y];
+      b.update(DT);
+      return Math.hypot(b.x - x, b.y - y);
+    };
+    expect(go(5) / go(0)).toBeCloseTo(0.5, 5);
+    const b = make(3);
+    b.hit(false);
+    const before = b.sleep;
+    b.dream = 5;
+    run(b, 4);
+    expect(b.sleep).toBe(before);
+    run(b, 4);
+    expect(b.sleep).toBeLessThan(before);
+  });
+
   it('does not always go where it set out to go', () => {
     let changed = 0;
     for (let s = 1; s <= 60; s++) {
@@ -224,6 +246,69 @@ describe('levels', () => {
     expect(starsFor(l, 0, 0)).toBe(1);
     expect(THEMES.map((x) => x.species.length)).toEqual(THEMES.map(() => PER));
     expect(starsFor(l, l.darts, l.time)).toBe(3);
+  });
+});
+
+describe('power-ups', () => {
+  it('bring what is running out, each kind once, and three at most', () => {
+    expect(nextHelp([], 1, 0.9, () => 0)).toBe('darts');
+    expect(nextHelp([], 8, 0.1, () => 0)).toBe('clock');
+    expect(nextHelp(['darts'], 0, 0.1, () => 0)).toBe('clock');
+    for (let s = 1; s <= 50; s++) {
+      const rng = seeded(s);
+      const used: Help[] = [];
+      for (let h = nextHelp(used, 9, 1, rng); h; h = nextHelp(used, 9, 1, rng)) {
+        expect(HELP[h]).toBeDefined();
+        used.push(h);
+      }
+      expect(used).toHaveLength(MAX_HELP);
+      expect(new Set(used).size).toBe(MAX_HELP);
+    }
+  });
+});
+
+describe('upgrades', () => {
+  const wallet = (points: number): Wallet => ({ points, spent: 0, up: { power: 0, speed: 0, focus: 0 } });
+  it('cost 5k to 25k, add 5% each and stop at level 5', () => {
+    const w = wallet(75000);
+    for (let i = 1; i <= 5; i++) {
+      expect(buy(w, 'power')).toBe(true);
+      expect(bonus(w, 'power')).toBeCloseTo(i * 0.05);
+    }
+    expect(balance(w)).toBe(0);
+    expect(buy({ ...w, points: 1e6 }, 'power')).toBe(false);
+  });
+  it('cannot be bought without enough points, and earned points stay', () => {
+    const w = wallet(4999);
+    for (const u of UPGRADES) expect(buy(w, u)).toBe(false);
+    w.points = 5000;
+    expect(buy(w, 'focus')).toBe(true);
+    expect([w.points, balance(w), w.up.focus]).toEqual([5000, 0, 1]);
+  });
+  it('make a hit count for more', () => {
+    const [a, b] = [make(5), make(5)];
+    a.hit(false);
+    b.hit(false, 1.25);
+    expect(b.sleep / a.sleep).toBeCloseTo(1.25, 5);
+  });
+});
+
+describe('players under 12', () => {
+  it('get more darts and time, a weaker creature and easier stars, on the same level', () => {
+    for (const l of LEVELS) {
+      const e = easier(l);
+      expect(e.index).toBe(l.index);
+      expect(e.species.id).toBe(l.species.id);
+      expect(e.darts).toBeGreaterThan(l.darts);
+      expect(e.time).toBeGreaterThan(l.time);
+      expect(e.species.traits.speed).toBeLessThan(l.species.traits.speed);
+    }
+    expect(starsFor(easier(LEVELS[0]), 5, 45)).toBe(3);
+  });
+  it('and everyone else see exactly which stars they earned', () => {
+    const l = LEVELS[0];
+    expect(earned(l, 0, l.time)).toEqual([true, false, true]);
+    expect(earned(l, l.darts, 0)).toEqual([true, true, false]);
   });
 });
 

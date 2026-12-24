@@ -37,6 +37,12 @@ const all = {
 for (const [name, tease, peek, level] of [['laugh', 'laugh', 'top', 9], ['tongue', 'tongue', 'side', 5], ['wave', 'wave', 'top', 0]])
   all[name] = ['Hunt', level, `(g) => { const h = g.scene.getScene('Hunt'); const b = h.brain; const q = b.spots.find((s) => h.props.find((p) => p.p.id === s.id)?.p.def.peek === '${peek}' && s.kind === 'cover' && s.x > 500 && s.x < 3000); Object.assign(b, { state: 'tease', tease: '${tease}', spot: q, x: q.x, y: q.y, timer: 9, react: -1, dir: 1, peekSide: 1 }); h.cameras.main.scrollX = q.x - 900; }`, 900];
 all.loot = ['Hunt', 7, `(g) => { const h = g.scene.getScene('Hunt'); const b = h.brain; const t = b.spots.filter((s) => s.kind === 'treasure'); for (const s of t.slice(0, 2)) { b.take(s); h.react(); } const c = t[2]; Object.assign(b, { state: 'move', target: { ...c, x: c.x + 60 }, spot: null, x: c.x - 330, y: c.y, dir: 1, running: false, react: -1, thirst: 0, hunger: 0 }); h.cameras.main.scrollX = c.x - 1100; }`, 700];
+all.age = ['Age', 0];
+all.upgrades = ['Upgrades', 0];
+for (const kind of ['clock', 'ice', 'darts', 'moon'])
+  all[`help-${kind}`] = ['Hunt', 25, `(g) => { const h = g.scene.getScene('Hunt'); const r = Math.random; const k = ['clock', 'ice', 'darts', 'moon'].indexOf('${kind}'); h.helped = []; h.helpWait = 0; Math.random = () => (k + 0.1) / 4; h.assist(0.01); Math.random = r; ${kind === 'ice' ? "const b = h.brain; b.chill = 9; b.hear(b.x, b.y - 80, 'pebble'); h.cameras.main.scrollX = b.x - 1100; h.help.box.x = b.x + 300;" : ''} }`, 700];
+all.guide5 = ['Menu', 0, (g) => { const m = g.scene.getScene('Menu'); m.scene.pause(); m.scene.launch('Guide', { from: 'Menu', page: 5 }); }, 1200];
+all.winQuick = ['Hunt', 7, (g) => { const h = g.scene.getScene('Hunt'); h.darts = 1; for (let i = 0; i < 6; i++) h.brain.hit(true); }, 5200];
 // One wide view and one of the water for every place, by its number: node tools/shots.mjs <folder> wide4 water4
 const goTo = (kind) => `(g) => { const h = g.scene.getScene('Hunt'); const b = h.brain; const w = b.spots.find((s) => s.kind === '${kind}'); Object.assign(b, { state: '${kind === 'water' ? 'drink' : 'eat'}', spot: w, x: w.x, y: w.y, thirst: 0.95, hunger: 0.95 }); h.cameras.main.scrollX = w.x - 900; }`;
 for (let i = 0; i < 15; i++) {

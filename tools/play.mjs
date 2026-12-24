@@ -18,12 +18,15 @@ const scene = (s) => page.waitForFunction((k) => window.game?.scene.isActive(k),
 const hunt = (f) => page.evaluate(`(() => { const h = game.scene.getScene('Hunt'); const b = h.brain; const cam = h.cameras.main; return (${f})(h, b, cam); })()`);
 
 await page.goto('http://localhost:5199/');
+await scene('Age');
+await page.waitForTimeout(500);
+await at(1170 + 290, 520);
 await scene('Menu');
 // Progress from version 0.3.0 must survive the change to eight levels per place.
 const old = await browser.newPage();
 await old.addInitScript(() => localStorage.setItem('CapacitorStorage.save1', JSON.stringify({ stars: [3, null, 2, 0, 0, 1], best: [900, null, 800, 0, 0, 700], points: 2400, caught: { mango: 1, hare: 1, rat: 1 }, muted: false, hints: [] })));
 await old.goto('http://localhost:5199/');
-await old.waitForFunction(() => window.game?.scene.isActive('Menu'));
+await old.waitForFunction(() => window.game?.scene.isActive('Age'));
 const kept = await old.evaluate(() => JSON.parse(localStorage.getItem('CapacitorStorage.save2')));
 check('old progress is kept', kept.stars.mango === 3 && kept.stars.hare === 2 && kept.stars.rat === 1 && !kept.stars.lemur && kept.points === 2400);
 await old.close();
@@ -39,7 +42,7 @@ check('locked level does not open', await page.evaluate(() => game.scene.isActiv
 await at(...lv1);
 await scene('Guide');
 check('guide opens before the first hunt and the hunt waits', await page.evaluate(() => game.scene.isPaused('Hunt') && game.scene.isPaused('Hud')));
-for (let i = 0; i < 5; i++) {
+for (let i = 0; i < 6; i++) {
   await page.waitForTimeout(250);
   await at(1170 + 560, 540 + 385);
 }
@@ -113,6 +116,24 @@ await at(1100, 860);
 await page.waitForTimeout(300);
 check('lure is placed', await hunt("(h, b) => h.lures === 0 && b.spots.some((s) => s.kind === 'lure')"));
 
+// Help floats by: a tap throws a stone, even with darts chosen.
+const help = async (kind) => {
+  await hunt(`(h) => { h.help?.box.destroy(); h.help = null; h.helped = ['clock', 'ice', 'darts', 'moon'].filter((k) => k !== '${kind}').slice(0, 2); h.helpWait = 0; h.pebbleWait = 0; const r = Math.random; const left = ['clock', 'ice', 'darts', 'moon'].filter((k) => !h.helped.includes(k)); Math.random = () => (left.indexOf('${kind}') + 0.1) / left.length; h.assist(0.01); Math.random = r; }`);
+  await page.waitForTimeout(400);
+  const had = await hunt('(h) => [h.secondsLeft, h.darts]');
+  await at(...(await hunt('(h, b, cam) => [h.help.box.x - cam.scrollX, h.help.box.y]')));
+  await page.waitForTimeout(450);
+  return [had, await hunt('(h, b) => [h.secondsLeft, h.darts, b.chill, b.dream]')];
+};
+let [was, is] = await help('clock');
+check('clock adds time and costs no dart', is[0] > was[0] + 8 && is[1] === was[1], `${was[0].toFixed(1)} -> ${is[0].toFixed(1)}`);
+[was, is] = await help('darts');
+check('darts add two', is[1] === was[1] + 2, `${was[1]} -> ${is[1]}`);
+[was, is] = await help('ice');
+check('snowflake freezes the creature', is[2] > 4);
+[was, is] = await help('moon');
+check('moon keeps it sleepy', is[3] > 8);
+
 await page.keyboard.press('Escape');
 await page.waitForTimeout(300);
 const t0 = await hunt('(h) => h.secondsLeft');
@@ -149,9 +170,27 @@ await page.waitForTimeout(4200);
 await page.screenshot({ path: `${process.argv[2] ?? 'shots'}/played.png` });
 const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('CapacitorStorage.save2')));
 check('trophy and points are saved', saved.caught.mango === 1 && saved.points > 500 && saved.stars.mango >= 1, `${saved.points} points, ${saved.stars.mango} stars`);
-await at(1170 + 60, 540 + 262);
+await at(1170 + 210 - 212, 540 + 262);
 await page.waitForTimeout(1800);
 check('NEXT opens level 2', await hunt('(h) => h.level.index === 1 && !h.over'));
+// Points buy an upgrade, once there are enough of them.
+const shop = await browser.newPage();
+await shop.addInitScript(() => localStorage.setItem('CapacitorStorage.save2', JSON.stringify({ points: 6000, kid: false })));
+shop.on('pageerror', (e) => errors.push(e.message));
+await shop.setViewportSize({ width: 1170, height: 540 });
+await shop.goto('http://localhost:5199/?scene=Upgrades');
+await shop.waitForFunction(() => window.game?.scene.isActive('Upgrades'));
+await shop.waitForTimeout(400);
+const wallet = () => shop.evaluate(() => { const s = JSON.parse(localStorage.getItem('CapacitorStorage.save2')); return [s.points, s.spent, s.up.power, s.up.speed]; });
+await shop.mouse.click(1170 / 2 - 270, 868 / 2);
+await shop.waitForTimeout(500);
+await shop.mouse.click(1170 / 2, 868 / 2);
+await shop.waitForTimeout(500);
+const owned = await wallet();
+check('an upgrade is bought, and the next is refused without points', owned.join() === '6000,5000,1,0', owned.join(' '));
+await shop.close();
+await page.bringToFront();
+await page.waitForTimeout(1200);
 const fps = await page.evaluate(() => Math.round(game.loop.actualFps));
 check('runs smoothly', fps >= 50, `${fps} fps`);
 check('no errors', !errors.length, errors.join(' | ').slice(0, 500));

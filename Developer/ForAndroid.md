@@ -1,6 +1,6 @@
 # Wily Wilds on Android: from here to Google Play
 
-**Version:** 2.0.0 (code 13) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
+**Version:** 2.0.1 (code 14) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
 
 ## Where we are
 

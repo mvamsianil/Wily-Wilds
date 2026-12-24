@@ -39,6 +39,8 @@ for (const [name, tease, peek, level] of [['laugh', 'laugh', 'top', 9], ['tongue
 all.loot = ['Hunt', 7, `(g) => { const h = g.scene.getScene('Hunt'); const b = h.brain; const t = b.spots.filter((s) => s.kind === 'treasure'); for (const s of t.slice(0, 2)) { b.take(s); h.react(); } const c = t[2]; Object.assign(b, { state: 'move', target: { ...c, x: c.x + 60 }, spot: null, x: c.x - 330, y: c.y, dir: 1, running: false, react: -1, thirst: 0, hunger: 0 }); h.cameras.main.scrollX = c.x - 1100; }`, 700];
 all.age = ['Age', 0];
 all.upgrades = ['Upgrades', 0];
+all.blasters = ['Blasters', 0];
+all.comet = ['Hunt', 0, (g) => { const h = g.scene.getScene('Hunt'); h.blaster.setTexture('blaster-thumper'); }];
 for (const kind of ['clock', 'ice', 'darts', 'moon'])
   all[`help-${kind}`] = ['Hunt', 25, `(g) => { const h = g.scene.getScene('Hunt'); const r = Math.random; const k = ['clock', 'ice', 'darts', 'moon'].indexOf('${kind}'); h.helped = []; h.helpWait = 0; Math.random = () => (k + 0.1) / 4; h.assist(0.01); Math.random = r; ${kind === 'ice' ? "const b = h.brain; b.chill = 9; b.hear(b.x, b.y - 80, 'pebble'); h.cameras.main.scrollX = b.x - 1100; h.help.box.x = b.x + 300;" : ''} }`, 700];
 all.guide5 = ['Menu', 0, (g) => { const m = g.scene.getScene('Menu'); m.scene.pause(); m.scene.launch('Guide', { from: 'Menu', page: 5 }); }, 1200];

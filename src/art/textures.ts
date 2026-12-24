@@ -1,10 +1,12 @@
 import type { Scene, Textures } from 'phaser';
+import { BLASTERS } from '../game/blasters';
 import { SPECIES, type ThemeId } from '../game/data';
 import { COVERS, MOVERS, OPEN } from '../game/layout';
 import { HORIZON, seeded, VIEW_H, WORLD_W } from '../game/world';
 import { BACKDROPS, FAR, MID } from './backdrops';
 import { MOODS, PART, paintArm, paintBody, paintHead, paintLeg, paintTail } from './critter';
 import { ball, blob, box, darker, ell, fs, glow, leaf, lighter, line, poly, TAU, vgrad, type Ctx } from './paint';
+import { paintBlaster } from './blaster';
 import { PROPS } from './props';
 import { treasureTextures } from './treasure';
 
@@ -150,16 +152,7 @@ export function uiTextures(scene: Scene) {
     }
     ell(c, 80, 80, 6, 6, '#ff5d73');
   });
-  make(scene, 'blaster', 150, 330, (c) => {
-    box(c, 49, 10, 52, 190, [20, 20, 6, 6], vgrad(c, 0, 200, '#ffe08a', '#f7a92e'), '#3a2350', 7);
-    box(c, 40, 4, 70, 32, 13, '#ff6b5e', '#3a2350', 7);
-    ell(c, 75, 17, 16, 6, '#3a2350');
-    box(c, 57, 52, 36, 112, 18, vgrad(c, 52, 164, '#c9f7ff', '#4fc3e6'), '#3a2350', 6);
-    box(c, 64, 62, 8, 80, 4, 'rgba(255,255,255,.75)');
-    box(c, 26, 184, 98, 140, 26, vgrad(c, 184, 330, '#7a5cff', '#4a31b8'), '#3a2350', 7);
-    box(c, 44, 206, 62, 14, 7, 'rgba(255,255,255,.35)');
-    for (const y of [240, 262]) box(c, 48, y, 54, 9, 4, 'rgba(20,10,60,.35)');
-  });
+  for (const { id } of BLASTERS) make(scene, `blaster-${id}`, 150, 330, (c) => paintBlaster(c, id));
   make(scene, 'star', 120, 120, (c) => star(c, 60, 62, 54, '#ffc83d', '#8a4f10'));
   make(scene, 'star0', 120, 120, (c) => star(c, 60, 62, 54, '#4a4478', '#2b2550'));
   make(scene, 'medallion', 130, 130, (c) => {
@@ -248,7 +241,7 @@ export function uiTextures(scene: Scene) {
     box(c, 26, 74, 44, 14, 5, '#d98b32');
   });
 }
-function star(c: Ctx, x: number, y: number, r: number, col: string, edge: string) {
+export function star(c: Ctx, x: number, y: number, r: number, col: string, edge: string) {
   const p = Array.from({ length: 10 }, (_, i) => {
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
     const k = i % 2 ? r * 0.52 : r;

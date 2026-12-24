@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { LEVELS } from '../game/data';
 import { sfx } from '../game/audio';
 import { save } from '../game/store';
+import { balance } from '../game/upgrades';
 import { Critter } from './critter';
 import type { Hunt } from './hunt';
 import { Button, C, label, onBack, openGuide, panel, safe, switches, title } from './ui';
@@ -180,7 +181,7 @@ export class Hud extends Phaser.Scene {
       }
       const pts = title(this, tx, cy + 98, '0', 66);
       this.tweens.addCounter({ from: 0, to: r.points, duration: 1100, delay: 300, onUpdate: (tw) => pts.setText(Math.round(tw.getValue() ?? 0).toLocaleString('en')) });
-      label(this, tx, cy + 154, r.gain ? `+${r.gain.toLocaleString('en')} to your ${save.points.toLocaleString('en')} points` : 'Beat your best score to earn more points', 30, '#cfc8ff');
+      label(this, tx, cy + 154, r.gain ? `+${r.gain.toLocaleString('en')} to your ${balance(save).toLocaleString('en')} points` : 'Beat your best score to earn more points', 30, '#cfc8ff');
       this.add.particles(x, cy - 380, 'chip', { x: { min: -700, max: 700 }, speedY: { min: 200, max: 460 }, speedX: { min: -60, max: 60 }, rotate: { start: 0, end: 720 }, lifespan: 3200, quantity: 3, frequency: 40, tint: [0xffc13d, 0xff6b5e, 0x36c5b0, 0x7a5cff, 0xffffff], duration: 1700 });
     } else {
       label(this, tx, cy - 100, r.reason, 38, '#fff6e0', 540);

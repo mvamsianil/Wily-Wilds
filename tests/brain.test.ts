@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Brain, type Spot, type Traits } from '../src/game/brain';
 import { earned, easier, LEVELS, PER, SPECIES, starsFor, THEMES } from '../src/game/data';
-import { HELP, MAX_HELP, nextHelp, type Help } from '../src/game/help';
+import { BLASTERS, choose, shot, type Rack } from '../src/game/blasters';
+import { FIRST_HELP, HELP, LATER_HELP, MAX_HELP, waitFor, nextHelp, type Help } from '../src/game/help';
 import { COVERS, layout, treasures } from '../src/game/layout';
 import { balance, bonus, buy, UPGRADES, type Wallet } from '../src/game/upgrades';
 import { seeded } from '../src/game/world';
@@ -250,7 +251,13 @@ describe('levels', () => {
 });
 
 describe('power-ups', () => {
-  it('bring what is running out, each kind once, and three at most', () => {
+  it('leave the player alone for the first 20 seconds, and 25 after that', () => {
+    for (const k of [0, 0.5, 1]) {
+      expect(waitFor(FIRST_HELP, () => k)).toBeGreaterThanOrEqual(20);
+      expect(waitFor(LATER_HELP, () => k)).toBeGreaterThanOrEqual(25);
+    }
+  });
+  it('bring what is running out, each kind once, and two at most', () => {
     expect(nextHelp([], 1, 0.9, () => 0)).toBe('darts');
     expect(nextHelp([], 8, 0.1, () => 0)).toBe('clock');
     expect(nextHelp(['darts'], 0, 0.1, () => 0)).toBe('clock');
@@ -264,6 +271,35 @@ describe('power-ups', () => {
       expect(used).toHaveLength(MAX_HELP);
       expect(new Set(used).size).toBe(MAX_HELP);
     }
+  });
+});
+
+describe('blasters', () => {
+  const rack = (points: number): Rack => ({ points, spent: 0, up: { power: 0, speed: 0, focus: 0 }, guns: [], gun: 'classic' });
+  it('are paid for once and can be switched freely', () => {
+    const r = rack(20000);
+    const [classic, feather, eagle, thumper] = BLASTERS;
+    expect(choose(r, feather)).toBe(true);
+    expect(choose(r, eagle)).toBe(true);
+    expect(balance(r)).toBe(0);
+    expect(choose(r, thumper)).toBe(false);
+    expect(r.gun).toBe('eagle');
+    for (const b of [classic, feather, eagle]) expect(choose(r, b)).toBe(true);
+    expect(balance(r)).toBe(0);
+    expect(r.guns).toEqual(['feather', 'eagle']);
+  });
+  it('all differ, and only the dearest is better than the first at everything', () => {
+    expect(new Set(BLASTERS.map((b) => [b.power, b.speed, b.accuracy].join())).size).toBe(BLASTERS.length);
+    const better = BLASTERS.filter((b) => b.power > 1 && b.speed > 1 && b.accuracy > 1);
+    expect(better.map((b) => b.id)).toEqual(['comet']);
+    expect(Math.max(...BLASTERS.map((b) => b.cost))).toBe(better[0].cost);
+  });
+  it('work together with upgrades', () => {
+    const r = { ...rack(0), gun: 'thumper', up: { power: 5, speed: 5, focus: 5 } };
+    expect(shot(r).power).toBeCloseTo(1.2 * 1.25);
+    expect(shot(r).delay).toBeCloseTo(0.75 / 0.65);
+    expect(shot(r).reach).toBeCloseTo(0.95 * 1.25);
+    expect(shot(rack(0))).toEqual({ power: 1, delay: 1, reach: 1 });
   });
 });
 

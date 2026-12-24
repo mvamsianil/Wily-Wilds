@@ -22,6 +22,13 @@ await scene('Age');
 await page.waitForTimeout(500);
 await at(1170 + 290, 520);
 await scene('Menu');
+await page.waitForTimeout(500);
+await at(110, 70);
+await page.waitForTimeout(500);
+check('age is shown but cannot be changed', await page.evaluate(() => game.scene.isActive('Menu') && game.scene.getScene('Menu').children.list.some((o) => o.text === 'Age: 12+')));
+await page.reload();
+await page.waitForFunction(() => window.game?.scene.isActive('Menu') || window.game?.scene.isActive('Age'));
+check('age is asked only once', await page.evaluate(() => game.scene.isActive('Menu')));
 // Progress from version 0.3.0 must survive the change to eight levels per place.
 const old = await browser.newPage();
 await old.addInitScript(() => localStorage.setItem('CapacitorStorage.save1', JSON.stringify({ stars: [3, null, 2, 0, 0, 1], best: [900, null, 800, 0, 0, 700], points: 2400, caught: { mango: 1, hare: 1, rat: 1 }, muted: false, hints: [] })));
@@ -118,7 +125,7 @@ check('lure is placed', await hunt("(h, b) => h.lures === 0 && b.spots.some((s) 
 
 // Help floats by: a tap throws a stone, even with darts chosen.
 const help = async (kind) => {
-  await hunt(`(h) => { h.help?.box.destroy(); h.help = null; h.helped = ['clock', 'ice', 'darts', 'moon'].filter((k) => k !== '${kind}').slice(0, 2); h.helpWait = 0; h.pebbleWait = 0; const r = Math.random; const left = ['clock', 'ice', 'darts', 'moon'].filter((k) => !h.helped.includes(k)); Math.random = () => (left.indexOf('${kind}') + 0.1) / left.length; h.assist(0.01); Math.random = r; }`);
+  await hunt(`(h) => { h.help?.box.destroy(); h.help = null; h.helped = ['clock', 'ice', 'darts', 'moon'].filter((k) => k !== '${kind}').slice(0, 1); h.helpWait = 0; h.pebbleWait = 0; const r = Math.random; const left = ['clock', 'ice', 'darts', 'moon'].filter((k) => !h.helped.includes(k)); Math.random = () => (left.indexOf('${kind}') + 0.1) / left.length; h.assist(0.01); Math.random = r; }`);
   await page.waitForTimeout(400);
   const had = await hunt('(h) => [h.secondsLeft, h.darts]');
   await at(...(await hunt('(h, b, cam) => [h.help.box.x - cam.scrollX, h.help.box.y]')));
@@ -188,6 +195,23 @@ await shop.mouse.click(1170 / 2, 868 / 2);
 await shop.waitForTimeout(500);
 const owned = await wallet();
 check('an upgrade is bought, and the next is refused without points', owned.join() === '6000,5000,1,0', owned.join(' '));
+const shown = (key) => shop.evaluate((k) => game.scene.getScene(k).children.list.map((o) => o.text).filter((t) => /points/.test(t ?? '')), key);
+check('every place shows the points that are left', (await shown('Upgrades')).filter((t) => t.startsWith('1,000 points')).length === 2, (await shown('Upgrades')).join(' | '));
+const guns = await browser.newPage({ viewport: { width: 1170, height: 540 } });
+guns.on('pageerror', (e) => errors.push(e.message));
+await guns.addInitScript(() => localStorage.setItem('CapacitorStorage.save2', JSON.stringify({ points: 14000, spent: 5000, up: { power: 1, speed: 0, focus: 0 }, kid: false })));
+await guns.goto('http://localhost:5199/?scene=Blasters');
+await guns.waitForFunction(() => window.game?.scene.isActive('Blasters'));
+await guns.waitForTimeout(400);
+const rack = () => guns.evaluate(() => { const s = JSON.parse(localStorage.getItem('CapacitorStorage.save2')); return [s.spent, s.gun, (s.guns ?? []).join('+')].join(' '); });
+const card = async (i) => { await guns.mouse.click((1170 + (i - 2) * 380) / 2, 946 / 2); await guns.waitForTimeout(500); };
+await card(1);
+const bought = await rack();
+await card(3);
+const refused = await rack();
+await card(0);
+check('a blaster is bought once, refused without points, and can be switched', bought === '13000 feather feather' && refused === bought && (await rack()) === '13000 classic feather', `${bought} | ${await rack()}`);
+await guns.close();
 await shop.close();
 await page.bringToFront();
 await page.waitForTimeout(1200);

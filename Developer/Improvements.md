@@ -139,6 +139,10 @@ A4 can wait until testers have tried A1 to A3. Better teaching may be enough.
 | 2026-12-24 | C3 Spend points | Built in 1.2.0, but for stronger darts instead of looks: power, speed, focus |
 | 2026-12-24 | A1 Right star, and RETRY | Built in 1.2.0 |
 | 2026-12-24 | Who is it for? | All ages. Under 12 gets easier hunts, built in 1.2.0. This replaces D3 |
+| 2026-12-24 | Age | Changed in 1.3.0: asked only once, then shown in the main menu |
+| 2026-12-24 | Power-ups came too often | Changed in 1.3.0: two per hunt instead of three, with a longer wait |
+| 2026-12-24 | New: blasters | Built in 1.3.0: five, with their own power, speed and accuracy |
+| 2026-12-24 | New: buy points with real money | **Later.** Needs Google Play's payment system, and a check of the Families rules, the privacy policy and the store forms. The game could no longer say "no purchases" |
 
 ---
 

@@ -112,7 +112,7 @@ export class Guide extends Phaser.Scene {
           { head: 'What it does', text: 'Clock: more time. Snowflake: slows it down. Darts: two more. Moon: it stays sleepy.', draw: (x, y) => {
             for (const [k, dx, dy] of [['i-clock', -70, -65], ['i-ice', 70, -65], ['dart', -70, 65], ['i-moon', 70, 65]] as const) this.pic(k, x + dx, y + dy, 1.05);
           } },
-          { head: 'Upgrades', text: 'Spend your points in the main menu on stronger, faster and wider darts.', draw: (x, y) => void this.pic('blaster', x, y, 0.8) },
+          { head: 'Your points', text: 'Spend your points in the main menu on new blasters and better darts.', draw: (x, y) => void this.pic('blaster-comet', x, y, 0.8) },
         ],
       },
       {

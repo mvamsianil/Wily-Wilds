@@ -4,11 +4,11 @@ import { PAD, themeTextures } from '../art/textures';
 import { ambience, sfx } from '../game/audio';
 import { Brain, type Spot } from '../game/brain';
 import { easier, earned, LEVELS, pointsFor, themeOf, type Level } from '../game/data';
-import { EXTRA_DARTS, EXTRA_TIME, HELP, ICE_TIME, MOON_TIME, nextHelp, type Help } from '../game/help';
+import { EXTRA_DARTS, EXTRA_TIME, FIRST_HELP, HELP, HURRY, ICE_TIME, LATER_HELP, MOON_TIME, nextHelp, waitFor, type Help } from '../game/help';
 import { layout, MOVERS, treasures, type Placed, type Treasure } from '../game/layout';
 import { buzz } from '../game/native';
 import { once, record, save } from '../game/store';
-import { bonus } from '../game/upgrades';
+import { blasterOf, shot } from '../game/blasters';
 import { clamp, HORIZON, LANES, scaleAt, seeded, VIEW_H, WORLD_W } from '../game/world';
 import { Critter, S, type Pose } from './critter';
 import type { Hud } from './hud';
@@ -80,7 +80,7 @@ export class Hunt extends Phaser.Scene {
     this.bus = undefined;
     this.help = null;
     this.helped = [];
-    this.helpWait = 9 + Math.random() * 5;
+    this.helpWait = waitFor(FIRST_HELP, Math.random);
     this.lean = { x: 0, y: 0 };
     this.lureImgs.clear();
     this.pan = { id: -1, startX: 0, startY: 0, lastX: 0, dragging: false, v: 0 };
@@ -124,7 +124,7 @@ export class Hunt extends Phaser.Scene {
     this.add.particles(0, 0, 'dot', { x: { min: 0, max: WORLD_W }, y: { min: 150, max: 950 }, scale: { min: 0.1, max: 0.4 }, alpha: { start: 0.65, end: 0 }, lifespan: 6000, speedX: { min: -18, max: 18 }, speedY: { min: -26, max: -4 }, frequency: 90, tint: look.dust, blendMode: 'ADD' }).setDepth(1800);
     this.add.image(w / 2, 0, `${theme}-front`).setOrigin(0.5, 0).setScrollFactor(0).setDepth(2500);
     this.add.image(0, 0, 'vignette').setOrigin(0).setDisplaySize(w, h).setScrollFactor(0).setDepth(2600).setName('vignette');
-    this.blaster = this.add.image(w / 2, h + 120, 'blaster').setOrigin(0.5, 0.85).setScrollFactor(0).setDepth(2700).setScale(0.95);
+    this.blaster = this.add.image(w / 2, h + 120, `blaster-${blasterOf(save).id}`).setOrigin(0.5, 0.85).setScrollFactor(0).setDepth(2700).setScale(0.95);
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, WORLD_W, VIEW_H);
@@ -201,7 +201,8 @@ export class Hunt extends Phaser.Scene {
     if (this.reload > 0) return;
     if (this.darts <= 0) return sfx.empty();
     this.darts--;
-    this.reload = 0.42 * (1 - bonus(save, 'speed'));
+    const { delay } = shot(save);
+    this.reload = 0.42 * delay;
     sfx.shoot();
     buzz('light');
     const cam = this.cameras.main;
@@ -214,7 +215,7 @@ export class Hunt extends Phaser.Scene {
     const dart = this.add.image(from.x, from.y, 'dart').setDepth(2400).setScale(1.5).setRotation(Math.atan2(y - from.y, x - from.x));
     const ret = this.add.image(x, y, 'reticle').setDepth(2401).setScale(1.1);
     this.tweens.add({ targets: ret, scale: 0.55, alpha: 0, duration: 330, onComplete: () => ret.destroy() });
-    this.tweens.add({ targets: dart, x, y, scale: 0.62, duration: 150 * (1 - bonus(save, 'speed')), onComplete: () => this.land(dart, x, y, ducked) });
+    this.tweens.add({ targets: dart, x, y, scale: 0.62, duration: 150 * delay, onComplete: () => this.land(dart, x, y, ducked) });
   }
 
   /** What is in front at this point? Anything nearer than the creature blocks the dart. */
@@ -233,7 +234,7 @@ export class Hunt extends Phaser.Scene {
   private land(dart: Phaser.GameObjects.Image, x: number, y: number, ducked: boolean) {
     if (this.over) return dart.destroy();
     const blocked = this.blockerAt(x, y);
-    const part = blocked || ducked || this.brain.hop > 0.15 && this.brain.hop < 0.9 ? null : this.critter.hitTest(x, y, 1 + bonus(save, 'focus'));
+    const part = blocked || ducked || this.brain.hop > 0.15 && this.brain.hop < 0.9 ? null : this.critter.hitTest(x, y, shot(save).reach);
     if (part && this.brain.safe) {
       // The dart bounces off, and the noise sends it running.
       this.brain.hit(false);
@@ -245,7 +246,7 @@ export class Hunt extends Phaser.Scene {
     }
     if (part) {
       dart.destroy();
-      const power = this.brain.hit(part === 'head', 1 + bonus(save, 'power'));
+      const power = this.brain.hit(part === 'head', shot(save).power);
       this.streak++;
       const pts = Math.round(power * 60) * this.streak;
       this.bonus += pts;
@@ -272,9 +273,9 @@ export class Hunt extends Phaser.Scene {
     const a = this.help;
     if (!a) {
       const timeShare = this.clockLeft / this.level.time;
-      this.helpWait -= dt * (this.darts <= 2 || timeShare < 0.3 ? 3 : 1);
+      this.helpWait -= dt * (this.darts <= 2 || timeShare < 0.3 ? HURRY : 1);
       if (this.helpWait > 0) return;
-      this.helpWait = 11 + Math.random() * 6;
+      this.helpWait = waitFor(LATER_HELP, Math.random);
       const kind = nextHelp(this.helped, this.darts, timeShare, Math.random);
       if (!kind) return void (this.helpWait = Infinity);
       this.helped.push(kind);

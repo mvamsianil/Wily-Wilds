@@ -3,6 +3,7 @@ import { CAST, critterTextures, dropCritters, themeTextures, thumbnail, uiTextur
 import { ambience, unlock } from '../game/audio';
 import { LEVELS, PER, SPECIES, THEMES } from '../game/data';
 import { ALL_OPEN, bestOf, rank, save, starsOf, totalStars, unlocked } from '../game/store';
+import { balance } from '../game/upgrades';
 import { HORIZON } from '../game/world';
 import { Critter } from './critter';
 import { Button, C, fadeTo, label, onBack, openGuide, panel, rebuildOnResize, safe, switches, title } from './ui';
@@ -63,11 +64,18 @@ export class Menu extends Phaser.Scene {
     this.tweens.add({ targets: t, scale: 1.03, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     label(this, w / 2, 318, 'They hide. They run. They get thirsty.', 44).setDepth(8).setShadow(0, 3, '#1d1a38', 6);
     new Button(this, w / 2, 470, { w: 420, h: 138, text: 'HUNT', size: 68, color: C.coral }, () => fadeTo(this, 'Map')).setDepth(8);
-    new Button(this, w / 2 + 444, 630, { w: 420, h: 100, text: 'HOW TO PLAY', color: C.teal, size: 42 }, () => openGuide(this)).setDepth(8);
-    new Button(this, w / 2, 630, { w: 420, h: 100, text: 'UPGRADES', icon: 'i-energy', color: C.blue, size: 42 }, () => fadeTo(this, 'Upgrades')).setDepth(8);
-    new Button(this, w / 2 - 444, 630, { w: 420, h: 100, text: 'TROPHIES', icon: 'i-trophy', color: C.violet, size: 42 }, () => fadeTo(this, 'Trophies')).setDepth(8);
+    const row: [string, string | undefined, number, () => void][] = [
+      ['TROPHIES', 'i-trophy', C.violet, () => fadeTo(this, 'Trophies')],
+      ['BLASTERS', 'dart', C.amber, () => fadeTo(this, 'Blasters')],
+      ['UPGRADES', 'i-energy', C.blue, () => fadeTo(this, 'Upgrades')],
+      ['HOW TO PLAY', undefined, C.teal, () => openGuide(this)],
+    ];
+    row.forEach(([text, icon, color, go], i) => {
+      const b = new Button(this, w / 2 + (i - 1.5) * 366, 630, { w: 346, h: 100, text, icon, color, size: 38 }, go).setDepth(8);
+      if (icon === 'dart') b.icon!.setScale(0.72).setAngle(-35);
+    });
     label(this, safe(this).left + 36, 1056, 'Vamsi  ·  mvamsianil@gmail.com', 28, '#fff6e0').setOrigin(0, 1).setShadow(0, 2, '#1d1a38', 5).setDepth(8);
-    new Button(this, safe(this).left + 190, 90, { w: 300, h: 88, text: save.kid ? 'AGE: UNDER 12' : 'AGE: 12+', color: C.edge, size: 34 }, () => fadeTo(this, 'Age')).setDepth(8);
+    label(this, safe(this).left + 36, 70, save.kid ? 'Age: Under 12' : 'Age: 12+', 36).setOrigin(0, 0.5).setShadow(0, 3, '#1d1a38', 6).setDepth(8);
     const edge = w - safe(this).right;
     switches(this, [edge - 100, 96], [edge - 226, 96]).forEach((b) => b.setDepth(8));
     this.input.once('pointerdown', unlock);
@@ -90,7 +98,7 @@ export function header(s: Phaser.Scene, text: string, back: () => void, cover = 
   title(s, w / 2, 86, text, 78).setDepth(2);
   onBack(s, back);
   label(s, w - right - 60, 66, `${rank()}`, 34, '#ffc13d').setOrigin(1, 0.5).setDepth(2);
-  label(s, w - right - 60, 112, `${save.points.toLocaleString('en')} points`, 32).setOrigin(1, 0.5).setDepth(2);
+  label(s, w - right - 60, 112, `${balance(save).toLocaleString('en')} points`, 32).setOrigin(1, 0.5).setDepth(2);
   s.cameras.main.fadeIn(200, 20, 18, 43);
 }
 

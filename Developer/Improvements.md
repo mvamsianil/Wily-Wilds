@@ -1,8 +1,8 @@
 # Wily Wilds: how to make it better than other shooting games
 
-**Game version:** 2.0.1 · **Last updated:** 2026-12-24 · **First written for:** version 1.0.1
+**Game version:** 2.0.2 · **Last updated:** 2026-12-24 · **First written for:** version 1.0.1
 
-## Where we stand in 2.0.1
+## Where we stand in 2.0.2
 
 | | Done | Still open |
 |---|---|---|
@@ -59,16 +59,41 @@ A simulated hunter played all 120 levels, 200 times each, in two styles. Both ha
 
 > **Limits:** the simulated hunter always knows what the creature is doing and never has to search for it, so real players will do worse. Trust the comparison, not the exact numbers. Real testers should confirm it.
 
-### In version 1.5.0, for each game mode
+### Version 2.0.1 compared with 1.0.1
 
-The same kind of simulation on levels 1, 5 and 8, without upgrades or flying help. Version 2.0.0 uses the same difficulty.
+The same simulated hunter played all 120 levels again on 2026-12-24, 200 hunts for each level and style. Medium is the normal game, so it is the fair comparison. A new run of 1.0.1 gave the same numbers as the table above.
 
-| Mode | Shoots at anything: catches level 8 | Never shoots a runner: catches level 8 | Never shoots a runner: 3 stars on level 8 |
+| Level in a place | Shoots at anything: catches | Never shoots a runner: catches | Never shoots a runner: 3 stars |
 |---|---|---|---|
-| Easy | 50% | 100% | 86% |
-| Medium | 28% | 100% | 34% |
-| Difficult | 10% | 96% | 13% |
-| Hard | 1% | 76% | 4% |
+| 1 | 71% → **77%** | 99.8% → **99.9%** | 51% → **62%** |
+| 2 | 53% → **66%** | 99.5% → **99.6%** | 37% → **51%** |
+| 3 | 51% → **60%** | 99.7% → **99.8%** | 37% → **48%** |
+| 4 | 44% → **51%** | 99.4% → **99.7%** | 37% → **47%** |
+| 5 | 36% → **44%** | 99% → **99.8%** | 28% → **42%** |
+| 6 | 27% → **34%** | 99% → **99.5%** | 26% → **36%** |
+| 7 | 19% → **25%** | 97% → **99.2%** | 17% → **26%** |
+| 8 (legendary) | 20% → **27%** | 96% → **99.5%** | 18% → **31%** |
+| **All 120** | 40% → **48%** | 99% → **99.6%** | 31% → **43%** |
+
+**All four modes in 2.0.1**
+
+| | Easy | Medium | Difficult | Hard |
+|---|---|---|---|---|
+| Shoots at anything: catches, all levels | 71% | 48% | 29% | 9% |
+| Shoots at anything: catches, level 8 | 50% | 27% | 10% | 1% |
+| Never shoots a runner: catches, all levels | 99.9% | 99.6% | 98% | 88% |
+| Never shoots a runner: catches, level 8 | 100% | 99.5% | 95% | 75% |
+| Never shoots a runner: 3 stars, all levels | 89% | 43% | 27% | 13% |
+| Never shoots a runner: 3 stars, level 8 | 84% | 31% | 13% | 3% |
+
+**What this tells us**
+
+- **The normal game got a little easier.** With the same play, 3 stars come more often on 110 of the 120 levels (by 5 points or more) and less often on none. The reason is the **treasure**, which slows the creatures down. Without it, 2.0.1 gives exactly the results of 1.0.1.
+- **Patience still decides.** Shooting at anything loses about half of all hunts in medium, always because the darts run out and never the time.
+- **The modes are clearly apart,** and every level can be caught in every mode. Hard is a real step: a careful hunter loses 1 hunt in 8.
+- **A few levels stand out in hard mode.** King Truffle was caught in 42% of the hunts, Champion Lion in 52% and Sun Jaguar in 60%. Not one of 200 hunts brought 3 stars for King Truffle, Science Skunk or Polar Puff.
+
+> **Not included:** flying help, upgrades and better blasters, and teasing, because this hunter never fires at a creature that peeks out. The first three make 2.0.1 easier than shown here, except that help never comes in hard mode.
 
 ## 3. Problems found in version 1.0.1
 
@@ -151,7 +176,7 @@ Built outside this order, from your own ideas: treasure, flying help, upgrades, 
 | 2 | **Which matters more:** a harder catch, or an easy catch with hard extra goals? | Partly answered: the modes make the catch itself harder or easier. Open: do you also want goals per hunt (B1)? I still suggest it |
 | 3 | **Which legendary trick** in B2 sounds the most fun? Any of your own? | Open |
 | 4 | **Build before or after launch?** I suggested only step 1 before the closed test | ✅ Before. Versions 1.1.0 to 2.0.0 went well beyond step 1 |
-| 5 | **When you played,** did you lose more often because the darts ran out or the time? | Open. You said the last levels are very hard to get 3 stars on. The game still doesn't save lost hunts |
+| 5 | **When you played,** did you lose more often because the darts ran out or the time? | Open. You said the last levels are very hard to get 3 stars on. In the simulation nearly all losses come from the darts. The game still doesn't save lost hunts |
 
 **New since then**
 

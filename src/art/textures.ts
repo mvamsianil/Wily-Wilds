@@ -159,6 +159,10 @@ export function uiTextures(scene: Scene) {
     ell(c, 65, 69, 58, 58, '#8a4f10');
     ell(c, 65, 62, 58, 58, ball(c, 65, 62, 64, '#ffc13d'), '#fff0c0', 5);
   });
+  make(scene, 'medallion1', 130, 130, (c) => {
+    ell(c, 65, 69, 58, 58, '#14614f');
+    ell(c, 65, 62, 58, 58, ball(c, 65, 62, 64, '#36c5b0'), '#c9fff2', 5);
+  });
   make(scene, 'medallion0', 130, 130, (c) => {
     ell(c, 65, 69, 58, 58, '#1b1836');
     ell(c, 65, 62, 58, 58, '#4a4478', '#6a63a0', 5);
@@ -204,6 +208,15 @@ export function uiTextures(scene: Scene) {
     line(c, [[48, 50], [64, 58]], '#3a2f5c', 8);
   });
   icon(scene, 'pause', (c) => [26, 56].forEach((x) => box(c, x, 20, 16, 56, 6, '#fff6e0')));
+  icon(scene, 'gear', (c) => {
+    for (let i = 0; i < 8; i++) {
+      const [x, y] = [Math.cos((i * TAU) / 8), Math.sin((i * TAU) / 8)];
+      line(c, [[48 + x * 22, 48 + y * 22], [48 + x * 37, 48 + y * 37]], '#fff6e0', 15);
+    }
+    ell(c, 48, 48, 28, 28, '#fff6e0');
+    ell(c, 48, 48, 12, 12, '#4b4488');
+  });
+  icon(scene, 'close', (c) => [[[26, 26], [70, 70]], [[70, 26], [26, 70]]].forEach((p) => line(c, p, '#fff6e0', 14)));
   icon(scene, 'back', (c) => line(c, [[58, 22], [32, 48], [58, 74]], '#fff6e0', 14));
   icon(scene, 'sound', (c) => {
     poly(c, [[14, 36], [32, 36], [54, 16], [54, 80], [32, 60], [14, 60]], '#fff6e0');

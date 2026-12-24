@@ -40,6 +40,8 @@ for (const [name, tease, peek, level] of [['laugh', 'laugh', 'top', 9], ['tongue
 all.loot = ['Hunt', 7, `(g) => { const h = g.scene.getScene('Hunt'); const b = h.brain; const t = b.spots.filter((s) => s.kind === 'treasure'); for (const s of t.slice(0, 2)) { b.take(s); h.react(); } const c = t[2]; Object.assign(b, { state: 'move', target: { ...c, x: c.x + 60 }, spot: null, x: c.x - 330, y: c.y, dir: 1, running: false, react: -1, thirst: 0, hunger: 0 }); h.cameras.main.scrollX = c.x - 1100; }`, 700];
 all.age = ['Age', 0];
 all.modes = ['Modes', 0];
+all.settings = ['Menu', 0, (g) => g.scene.getScene('Menu').settings()];
+all.winDone = ['Hunt', 9, (g) => { const h = g.scene.getScene('Hunt'); for (let i = 0; i < 6; i++) h.brain.hit(true); }, 5200];
 all.upgrades = ['Upgrades', 0];
 all.blasters = ['Blasters', 0];
 all.comet = ['Hunt', 0, (g) => { const h = g.scene.getScene('Hunt'); h.blaster.setTexture('blaster-thumper'); }];

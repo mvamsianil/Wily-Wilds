@@ -126,7 +126,7 @@ export class Guide extends Phaser.Scene {
             this.pic('pedestal', x, y + 92, 0.95);
             this.critter('jaguar', 'cheer', x, y + 68, 0.42);
           } },
-          { head: 'Points', text: 'Hit it several times in a row for a bonus. Points raise your hunter rank.', draw: (x, y) => void this.pic('i-trophy', x, y, 2.1) },
+          { head: 'Points', text: 'Hits in a row give a bonus. Three stars finish a level, and every game mode has its own.', draw: (x, y) => void this.pic('i-trophy', x, y, 2.1) },
         ],
       },
     ];

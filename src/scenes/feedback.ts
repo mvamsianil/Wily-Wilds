@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
 import { FEEDBACK_TO, mailLink, problem, VERSION, type Feedback } from '../game/feedback';
+import { isChild } from '../game/modes';
+import { save } from '../game/store';
 
 /** A real web form on top of the game, because typing needs the phone's own keyboard, cursor and spell checker. */
 const CSS = `
@@ -20,6 +22,8 @@ const CSS = `
 #feedback .note { grid-column: 1 / -1; min-height: 20px; margin: 0; font-size: 14px; text-align: center; color: #cfc8ff; }
 #feedback .note.bad { color: #ff9d92; }
 `;
+/** Not for children: the form asks for a name and an email address. */
+export const canContact = () => !!FEEDBACK_TO && !isChild(save.age);
 const HINT = 'Send opens your mail app with everything filled in. Name and email are optional.';
 
 export function openFeedback(s: Phaser.Scene) {

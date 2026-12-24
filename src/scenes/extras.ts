@@ -2,10 +2,14 @@ import Phaser from 'phaser';
 import { sfx } from '../game/audio';
 import { BLASTERS, choose, owns } from '../game/blasters';
 import { AGES, MODE_IDS, MODES } from '../game/modes';
-import { persist, save } from '../game/store';
+import { LEVELS } from '../game/data';
+import { VERSION } from '../game/feedback';
+import { persist, save, totalStars } from '../game/store';
 import { balance, bonus, buy, COSTS, nextCost, STEP, UPGRADES, type Upgrade } from '../game/upgrades';
+import { canContact, openFeedback } from './feedback';
 import { header } from './menus';
-import { Button, C, fadeTo, label, MODE_COLOR, onBack, panel, rebuildOnResize, title } from './ui';
+import { openPrivacy } from './privacy';
+import { Button, C, fadeTo, flipSound, flipVibration, label, MODE_COLOR, onBack, openGuide, panel, rebuildOnResize, title } from './ui';
 
 /** Asked only once, before the first menu. The answer never leaves the device. */
 export class Age extends Phaser.Scene {
@@ -38,7 +42,7 @@ export class Modes extends Phaser.Scene {
   create(data: { first?: boolean }) {
     const { width: w } = this.scale;
     header(this, 'GAME MODE', () => fadeTo(this, 'Menu'));
-    label(this, w / 2, 212, 'How hard should the hunts be? You can change it at any time and keep all your progress.', 34, '#cfc8ff');
+    label(this, w / 2, 212, 'How hard should the hunts be? Each mode has its own stars, and you can switch at any time.', 34, '#cfc8ff');
     const step = Math.min(520, (w - 60) / MODE_IDS.length);
     const cw = step - 24;
     MODE_IDS.forEach((id, i) => {
@@ -50,7 +54,9 @@ export class Modes extends Phaser.Scene {
       for (let k = 0; k < MODE_IDS.length; k++) this.add.circle(x + (k - 1.5) * 54, 360, 19, k <= i ? MODE_COLOR[id] : 0x1b1836).setStrokeStyle(4, 0x6a63a0);
       title(this, x, 450, m.name, 64, used ? '#ffc13d' : '#fff6e0');
       label(this, x, 588, m.about, 30, '#fff6e0', cw - 30);
-      label(this, x, 726, m.reward > 1 ? `+${Math.round((m.reward - 1) * 100)}% points` : 'Normal points', 34, m.reward > 1 ? '#6fe0c8' : '#cfc8ff');
+      label(this, x, 700, m.reward > 1 ? `+${Math.round((m.reward - 1) * 100)}% points` : 'Normal points', 34, m.reward > 1 ? '#6fe0c8' : '#cfc8ff');
+      const got = totalStars(id);
+      label(this, x, 748, got === LEVELS.length * 3 ? 'Completed!' : `${got} of ${LEVELS.length * 3} stars`, 30, '#ffc13d');
       new Button(this, x, 834, { w: cw - 60, h: 112, text: used ? 'IN USE' : 'CHOOSE', size: 48, color: used ? C.edge : MODE_COLOR[id] }, () => {
         save.mode = id;
         persist();
@@ -58,6 +64,49 @@ export class Modes extends Phaser.Scene {
       });
     });
     rebuildOnResize(this, () => data);
+  }
+}
+
+/** On top of the main menu, which waits until this is closed. */
+export class Settings extends Phaser.Scene {
+  constructor() {
+    super('Settings');
+  }
+  create() {
+    const { width: w, height: h } = this.scale;
+    const [x, y] = [w / 2, h / 2];
+    this.add.rectangle(0, 0, w, h, 0x0e0b22, 0.72).setOrigin(0).setInteractive();
+    panel(this, x, y, 1080, 800);
+    title(this, x, y - 318, 'SETTINGS', 80, '#ffc13d');
+    const close = () => {
+      this.scene.stop();
+      this.scene.resume('Menu');
+    };
+    new Button(this, x + 458, y - 322, { w: 100, h: 92, icon: 'i-close', color: C.edge }, close);
+    const at = (col: number, row: number) => [x + (col - 0.5) * 500, y - 170 + row * 138] as const;
+    const o = { w: 470, h: 112, size: 40 };
+    const flip = (col: number, name: string, on: () => boolean, icons: [string, string], go: () => void) => {
+      const look = () => ({ text: `${name}: ${on() ? 'ON' : 'OFF'}`, icon: icons[on() ? 0 : 1] });
+      const b: Button = new Button(this, ...at(col, 0), { ...o, ...look(), color: C.edge }, () => {
+        go();
+        b.caption!.setText(look().text);
+        b.icon!.setTexture(look().icon);
+      });
+    };
+    flip(0, 'SOUND', () => !save.muted, ['i-sound', 'i-mute'], flipSound);
+    flip(1, 'VIBRATION', () => save.vibrate, ['i-vibrate', 'i-still'], flipVibration);
+    new Button(this, ...at(0, 1), { ...o, text: `MODE: ${MODES[save.mode].name.toUpperCase()}`, color: MODE_COLOR[save.mode] }, () => {
+      this.scene.stop('Menu');
+      fadeTo(this, 'Modes');
+    });
+    new Button(this, ...at(1, 1), { ...o, text: 'HOW TO PLAY', color: C.teal }, () => openGuide(this));
+    const contact = canContact();
+    if (contact) new Button(this, ...at(0, 2), { ...o, text: 'FEEDBACK', color: C.coral }, () => openFeedback(this));
+    new Button(this, contact ? at(1, 2)[0] : x, at(1, 2)[1], { ...o, w: contact ? o.w : 970, text: 'PRIVACY POLICY', color: C.violet }, () => openPrivacy(this));
+    label(this, x, y + 236, `Age: ${save.age ?? 'not set'}   ·   Version ${VERSION}`, 34);
+    label(this, x, y + 300, 'Developer: Vamsi', 34, '#cfc8ff');
+    rebuildOnResize(this);
+    onBack(this, close);
   }
 }
 

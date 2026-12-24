@@ -2,14 +2,12 @@ import Phaser from 'phaser';
 import { CAST, critterTextures, dropCritters, themeTextures, thumbnail, uiTextures } from '../art/textures';
 import { ambience, unlock } from '../game/audio';
 import { LEVELS, PER, SPECIES, THEMES } from '../game/data';
-import { ALL_OPEN, bestOf, rank, save, starsOf, totalStars, unlocked } from '../game/store';
-import { FEEDBACK_TO, VERSION } from '../game/feedback';
+import { ALL_OPEN, done, nextOpen, rank, save, starsOf, topScore, topStars, totalStars, unlocked } from '../game/store';
 import { balance } from '../game/upgrades';
-import { isChild, MODES } from '../game/modes';
+import { MODES } from '../game/modes';
 import { HORIZON } from '../game/world';
 import { Critter } from './critter';
-import { openFeedback } from './feedback';
-import { Button, C, fadeTo, MODE_COLOR, label, onBack, openGuide, panel, rebuildOnResize, safe, switches, title } from './ui';
+import { Button, C, fadeTo, label, onBack, panel, rebuildOnResize, safe, title } from './ui';
 
 
 export class Boot extends Phaser.Scene {
@@ -67,28 +65,26 @@ export class Menu extends Phaser.Scene {
     this.tweens.add({ targets: t, scale: 1.03, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     label(this, w / 2, 318, 'They hide. They run. They get thirsty.', 44).setDepth(8).setShadow(0, 3, '#1d1a38', 6);
     new Button(this, w / 2, 470, { w: 420, h: 138, text: 'HUNT', size: 68, color: C.coral }, () => fadeTo(this, 'Map')).setDepth(8);
-    new Button(this, w / 2 + 420, 474, { w: 380, h: 100, text: `MODE: ${MODES[save.mode].name.toUpperCase()}`, color: MODE_COLOR[save.mode], size: 36 }, () => fadeTo(this, 'Modes')).setDepth(8);
-    const row: [string, string | undefined, number, () => void][] = [
-      ['TROPHIES', 'i-trophy', C.violet, () => fadeTo(this, 'Trophies')],
-      ['BLASTERS', 'dart', C.amber, () => fadeTo(this, 'Blasters')],
-      ['UPGRADES', 'i-energy', C.blue, () => fadeTo(this, 'Upgrades')],
-      ['HOW TO PLAY', undefined, C.teal, () => openGuide(this)],
+    const row: [string, string, number, string][] = [
+      ['TROPHIES', 'i-trophy', C.violet, 'Trophies'],
+      ['BLASTERS', 'dart', C.amber, 'Blasters'],
+      ['UPGRADES', 'i-energy', C.blue, 'Upgrades'],
     ];
-    row.forEach(([text, icon, color, go], i) => {
-      const b = new Button(this, w / 2 + (i - 1.5) * 366, 630, { w: 346, h: 100, text, icon, color, size: 38 }, go).setDepth(8);
+    row.forEach(([text, icon, color, to], i) => {
+      const b = new Button(this, w / 2 + (i - 1) * 380, 630, { w: 360, h: 100, text, icon, color, size: 40 }, () => fadeTo(this, to)).setDepth(8);
       if (icon === 'dart') b.icon!.setScale(0.72).setAngle(-35);
     });
-    label(this, safe(this).left + 36, 1056, 'Vamsi', 28, '#fff6e0').setOrigin(0, 1).setShadow(0, 2, '#1d1a38', 5).setDepth(8);
-    label(this, safe(this).left + 36, 70, `Age: ${save.age ?? ''}`, 36).setOrigin(0, 0.5).setShadow(0, 3, '#1d1a38', 6).setDepth(8);
-    label(this, safe(this).left + 36, 116, `Version ${VERSION}`, 28).setOrigin(0, 0.5).setShadow(0, 3, '#1d1a38', 6).setDepth(8);
-    const edge = w - safe(this).right;
-    // Not for children: it asks for a name and an email address.
-    if (FEEDBACK_TO && !isChild(save.age)) new Button(this, edge - 168, 1004, { w: 264, h: 88, text: 'FEEDBACK', color: C.edge, size: 38 }, () => openFeedback(this)).setDepth(8);
-    switches(this, [edge - 100, 96], [edge - 226, 96]).forEach((b) => b.setDepth(8));
+    new Button(this, w - safe(this).right - 100, 96, { w: 108, h: 100, icon: 'i-gear', color: C.edge }, () => this.settings()).setDepth(8);
+    label(this, w / 2, 1050, 'Developer: Vamsi', 30).setShadow(0, 2, '#1d1a38', 6).setDepth(8);
     this.input.once('pointerdown', unlock);
     this.cameras.main.fadeIn(250, 20, 18, 43);
     rebuildOnResize(this);
     onBack(this, () => this.game.events.emit('exit'));
+  }
+  private settings() {
+    this.scene.pause();
+    this.scene.launch('Settings');
+    this.scene.bringToTop('Settings');
   }
   update(time: number, ms: number) {
     this.cast.forEach(({ c, speed }, i) => c.animate((time / 1000 + i * 1.7) % 8 < 1.6 ? 'cheer' : 'stand', Math.min(ms, 50) / 1000, speed));
@@ -156,7 +152,7 @@ export class LevelMap extends Phaser.Scene {
     const max = Math.max(60, (w - total) / 2);
     const isTap = scroller(this, strip, 'x', min, max);
     // Start where the player is
-    const next = LEVELS.findIndex((_, i) => !starsOf(i));
+    const next = nextOpen(-1);
     const here = Math.floor((next < 0 ? 0 : next) / PER);
     strip.x = Phaser.Math.Clamp(w / 2 - here * step - cw / 2, min, max);
     const cards: { x: number; id: string; pic: Phaser.GameObjects.Image }[] = [];
@@ -174,7 +170,7 @@ export class LevelMap extends Phaser.Scene {
         const n = ti * PER + i;
         const open = unlocked(n);
         const [lx, ly] = [x + (i < 6 ? ((i % 3) - 1) * 155 : i === 6 ? -78 : 78), 458 + Math.floor(i / 3) * 152];
-        const b = this.add.image(lx, ly, open ? 'medallion' : 'medallion0').setScale(0.84);
+        const b = this.add.image(lx, ly, done(n) ? 'medallion1' : open ? 'medallion' : 'medallion0').setScale(0.84);
         strip.add([b, open ? title(this, lx, ly - 6, String(i + 1), 50, '#ffffff') : this.add.image(lx, ly - 6, 'i-lock').setScale(0.52)]);
         const got = starsOf(n);
         for (let k = 0; k < 3; k++) if (open) strip.add(this.add.image(lx + (k - 1) * 36, ly + 56 - (k === 1 ? -7 : 0), k < got ? 'star' : 'star0').setScale(0.36));
@@ -183,7 +179,8 @@ export class LevelMap extends Phaser.Scene {
         strip.add(zone);
         zone.on('pointerup', () => {
           if (!isTap()) return;
-          if (open) return fadeTo(this, 'Hunt', { level: n });
+          if (open && !done(n)) return fadeTo(this, 'Hunt', { level: n });
+          if (done(n)) note.setText(`${sp.name} is done in ${MODES[save.mode].name} mode. Try it in another mode!`).setColor('#6fe0c8');
           this.tweens.add({ targets: b, x: lx + 8, duration: 50, yoyo: true, repeat: 3 });
         });
       });
@@ -199,8 +196,8 @@ export class LevelMap extends Phaser.Scene {
     while (cards.some((k) => k.x + strip.x > 0 && k.x + strip.x < w)) paint();
     this.events.on('update', paint);
     this.events.once('shutdown', () => this.events.off('update', paint));
-    const tip = ALL_OPEN ? 'Test version: every level is open.' : 'Catch each creature to unlock the next. Stars open new places early.';
-    label(this, w / 2, 965, `${totalStars()} of ${LEVELS.length * 3} stars  ·  ${MODES[save.mode].name} mode  ·  ${tip}`, 33, '#cfc8ff');
+    const tip = ALL_OPEN ? 'Test version: every level is open.' : 'Three stars finish a level.';
+    const note = label(this, w / 2, 965, `${totalStars()} of ${LEVELS.length * 3} stars  ·  ${MODES[save.mode].name} mode  ·  ${tip}`, 33, '#cfc8ff');
     rebuildOnResize(this);
   }
 }
@@ -251,7 +248,7 @@ export class Trophies extends Phaser.Scene {
       if (!got(s.id)) c.silhouette(0x4b4488);
       else {
         this.cast.push(c);
-        for (let q = 0; q < 3; q++) this.add.image(x + (q - 1) * 42, y + 32, q < starsOf(i) ? 'star' : 'star0').setScale(0.4);
+        for (let q = 0; q < 3; q++) this.add.image(x + (q - 1) * 42, y + 32, q < topStars(i) ? 'star' : 'star0').setScale(0.4);
       }
       this.add.zone(x, y - 110, step - 10, 330).setInteractive({ useHandCursor: true }).on('pointerup', () => !this.open && this.card(i));
     });
@@ -274,7 +271,7 @@ export class Trophies extends Phaser.Scene {
       title(this, tx, h / 2 - 190, got ? s.name : '???', 66, '#ffc13d'),
       label(this, tx, h / 2 - 118, ['Common', 'Rare', 'Legendary'][s.rarity - 1], 34, ['#6fe0c8', '#a9bcff', '#ffc13d'][s.rarity - 1]),
       label(this, tx, h / 2, got ? s.bio : 'Not caught yet. Rumour has it:\n' + s.bio, 38, '#fff6e0', 500),
-      label(this, tx, h / 2 + 175, got ? `Caught ${got} time${got > 1 ? 's' : ''}  ·  Best ${bestOf(i).toLocaleString('en')}` : `Lives in ${THEMES[Math.floor(i / PER)].name}`, 32, '#cfc8ff'),
+      label(this, tx, h / 2 + 175, got ? `Caught ${got} time${got > 1 ? 's' : ''}  ·  Best ${topScore(i).toLocaleString('en')}` : `Lives in ${THEMES[Math.floor(i / PER)].name}`, 32, '#cfc8ff'),
     ];
     all.forEach((o) => o.setDepth(3));
     shade.once('pointerup', () => {

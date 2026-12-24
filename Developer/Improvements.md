@@ -146,6 +146,9 @@ A4 can wait until testers have tried A1 to A3. Better teaching may be enough.
 | 2026-12-24 | New: version and feedback | Built in 1.4.0. Feedback opens the player's mail app |
 | 2026-12-24 | New: game modes | Built in 1.5.0: easy, medium, difficult, hard. They replace the easier hunts for players under 12 |
 | 2026-12-24 | Age | Changed in 1.5.0: six groups, asked once, kept on the phone |
+| 2026-12-24 | New: settings | Built in 2.0.0. The home page keeps only hunting, trophies, blasters, upgrades and the developer's name |
+| 2026-12-24 | New: privacy policy | Built in 2.0.0, in the settings. Google also needs the same text on a public web page |
+| 2026-12-24 | New: progress for each mode | Built in 2.0.0. Three stars finish a level in that mode |
 
 ---
 

@@ -1,6 +1,6 @@
 # Wily Wilds on Android: from here to Google Play
 
-**Version:** 1.5.0 (code 11) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
+**Version:** 2.0.0 (code 13) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
 
 ## Where we are
 
@@ -18,7 +18,7 @@
 | 2. Build the game | 7 of 7 | ✅ Done |
 | 3. Test before release | 4 of 11 | 🟡 Started |
 | 4. Signed release build | 0 of 6 | ⬜ Not started |
-| 5. Privacy policy | 0 of 4 | ⬜ Not started |
+| 5. Privacy policy | 2 of 4 | 🟡 Started |
 | 6. Store page | 1 of 6 | 🟡 Started |
 | 7. Google Play account | 0 of 4 | ⬜ Not started |
 | 8. Forms in Play Console | 0 of 8 | ⬜ Not started |
@@ -62,8 +62,8 @@ These are hard or impossible to change after the first upload.
 
 **Automatic checks.** Run them before every release:
 
-- [x] **Dev** Unit tests: creature AI, levels and difficulty (50 of 50)
-- [x] **Dev** Gameplay in a real browser with taps and drags (40 of 40)
+- [x] **Dev** Unit tests: creature AI, levels and difficulty (54 of 54)
+- [x] **Dev** Gameplay in a real browser with taps and drags (47 of 47)
 - [x] **Dev** Tour of all 15 places: no errors, memory stays level
 
 **On a real phone:**
@@ -93,10 +93,10 @@ These are hard or impossible to change after the first upload.
 
 Google [requires one for every app][privacy], even if it collects nothing.
 
-- [ ] **Dev** Write it: nothing is collected, progress stays on the phone and may be part of Android's own backup
+- [x] **Dev** Write it: `src/scenes/privacy.ts`
 - [ ] **You** Choose the contact email. It will be public
-- [ ] **Dev** Put it on a public web page, such as this GitHub repository
-- [ ] **Dev** Add a link inside the game
+- [ ] **Dev** Put the same text on a public web page, with the contact email
+- [x] **Dev** Show it inside the game: settings, next to feedback
 
 ## 6. Store page
 

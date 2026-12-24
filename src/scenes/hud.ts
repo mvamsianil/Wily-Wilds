@@ -1,8 +1,7 @@
 import { CAST, dropCritters } from '../art/textures';
 import Phaser from 'phaser';
-import { LEVELS } from '../game/data';
 import { sfx } from '../game/audio';
-import { save } from '../game/store';
+import { done, nextOpen, save } from '../game/store';
 import { balance } from '../game/upgrades';
 import { Critter } from './critter';
 import type { Hunt } from './hunt';
@@ -163,7 +162,7 @@ export class Hud extends Phaser.Scene {
       this.add.image(x - 320, cy + 10, 'bubble').setScale(1.12);
     }
     const tx = x + 210;
-    title(this, tx, cy - 270, won ? (r.first ? 'NEW TROPHY!' : 'CAUGHT!') : 'IT GOT AWAY!', 78, won ? '#ffc13d' : '#ff8a7d');
+    title(this, tx, cy - 270, won ? (r.first ? 'NEW TROPHY!' : done(level.index) ? 'LEVEL DONE!' : 'CAUGHT!') : 'IT GOT AWAY!', 78, won ? '#ffc13d' : '#ff8a7d');
     label(this, tx, cy - 195, level.species.name, 40);
     if (won) {
       const part = level.share === 0.5 ? 'Half the' : `${Math.round(level.share * 100)}% of the`;
@@ -187,13 +186,13 @@ export class Hud extends Phaser.Scene {
       label(this, tx, cy - 100, r.reason, 38, '#fff6e0', 540);
       label(this, tx, cy + 50, `Hunter's note: ${level.species.bio}`, 34, '#cfc8ff', 540);
     }
-    const next = won && level.index < LEVELS.length - 1;
-    const buttons: [string, number, () => void][] = [
-      ['RETRY', next ? C.teal : C.coral, () => this.leave('Hunt', { level: level.index })],
-      ['MAP', C.violet, () => this.leave('Map')],
-    ];
-    if (next) buttons.unshift(['NEXT', C.coral, () => this.leave('Hunt', { level: level.index + 1 })]);
-    const step = next ? 212 : 300;
-    buttons.forEach(([text, color, go], i) => new Button(this, tx + (i - (buttons.length - 1) / 2) * step, cy + 262, { w: step - 14, h: 112, text, color, size: next ? 42 : 48 }, go));
+    const next = won ? nextOpen(level.index) : -1;
+    const buttons: [string, number, () => void][] = [['MAP', C.violet, () => this.leave('Map')]];
+    // With three stars there is nothing left to win here in this mode.
+    if (!done(level.index)) buttons.unshift(['RETRY', next >= 0 ? C.teal : C.coral, () => this.leave('Hunt', { level: level.index })]);
+    if (next >= 0) buttons.unshift(['NEXT', C.coral, () => this.leave('Hunt', { level: next })]);
+    const three = buttons.length === 3;
+    const step = three ? 212 : 300;
+    buttons.forEach(([text, color, go], i) => new Button(this, tx + (i - (buttons.length - 1) / 2) * step, cy + 262, { w: step - 14, h: 112, text, color, size: three ? 42 : 48 }, go));
   }
 }

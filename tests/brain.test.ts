@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Brain, type Spot, type Traits } from '../src/game/brain';
 import { earned, LEVELS, PER, SPECIES, starsFor, THEMES } from '../src/game/data';
 import { BLASTERS, choose, shot, type Rack } from '../src/game/blasters';
@@ -7,7 +7,10 @@ import { mailLink, problem } from '../src/game/feedback';
 import { inMode, MODE_IDS, MODES } from '../src/game/modes';
 import { COVERS, layout, treasures } from '../src/game/layout';
 import { balance, bonus, buy, UPGRADES, type Wallet } from '../src/game/upgrades';
+import { adopt, bestOf, done, nextOpen, record, save, starsOf, topStars, totalStars, unlocked } from '../src/game/store';
 import { seeded } from '../src/game/world';
+
+vi.mock('@capacitor/preferences', () => ({ Preferences: { get: async () => ({ value: null }), set: async () => {} } }));
 
 const DT = 1 / 60;
 const make = (seed = 1, over: Partial<Traits> = {}) => {
@@ -438,5 +441,42 @@ describe('feedback', () => {
     expect(problem({ ...f, email: '' })).toBeNull();
     expect(problem({ rating: 0, message: '  ', name: '', email: '' })).toMatch(/write/);
     expect(problem({ ...f, email: 'ana@' })).toMatch(/email/);
+  });
+});
+
+describe('progress', () => {
+  beforeEach(() => {
+    const blank = () => ({ stars: {}, best: {} });
+    Object.assign(save, { progress: { easy: blank(), medium: blank(), difficult: blank(), hard: blank() }, points: 0, caught: {}, mode: 'easy', age: '21–30' });
+  });
+  it('is kept apart for every mode, while points and trophies are shared', () => {
+    record(0, 2, 1000);
+    expect([starsOf(0), bestOf(0), unlocked(1), save.points]).toEqual([2, 1000, true, 1000]);
+    save.mode = 'hard';
+    expect([starsOf(0), bestOf(0), unlocked(1), totalStars(), totalStars('easy')]).toEqual([0, 0, false, 0, 2]);
+    expect(record(0, 1, 1500)).toEqual({ gain: 1500, first: false });
+    expect([save.points, save.caught.mango, topStars(0)]).toEqual([2500, 2, 2]);
+    save.mode = 'easy';
+    expect([starsOf(0), bestOf(0)]).toEqual([2, 1000]);
+  });
+  it('closes a level at three stars, in that mode only, and NEXT skips it', () => {
+    record(1, 2, 900);
+    expect(done(1)).toBe(false);
+    record(1, 3, 950);
+    expect(done(1)).toBe(true);
+    expect([nextOpen(-1), nextOpen(0), nextOpen(LEVELS.length - 1)]).toEqual([0, 2, -1]);
+    save.mode = 'medium';
+    expect(done(1)).toBe(false);
+  });
+  it('from before goes to medium, or to easy for children, and nothing is lost', () => {
+    const old = { stars: { mango: 2, sloth: 3 }, best: { mango: 1185 }, points: 16045, spent: 15000 };
+    adopt({ ...old, age: '21–30', mode: 'hard' });
+    expect([save.mode, save.points, save.spent]).toEqual(['hard', 16045, 15000]);
+    expect(save.progress.medium).toEqual({ stars: old.stars, best: old.best });
+    expect([totalStars('hard'), totalStars('medium')]).toEqual([0, 5]);
+  });
+  it('of a child from version 1.4.0 lands in easy', () => {
+    adopt({ kid: true, stars: { mango: 1 }, best: {} });
+    expect([save.mode, save.age, totalStars('easy'), totalStars('medium')]).toEqual(['easy', '12 or under', 1, 0]);
   });
 });

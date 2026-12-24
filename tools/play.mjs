@@ -19,6 +19,14 @@ const at = (x, y) => page.mouse.click(x / 2, y / 2); // game units to screen pix
 const scene = (s) => page.waitForFunction((k) => window.game?.scene.isActive(k), s, { timeout: 30000 });
 const hunt = (f) => page.evaluate(`(() => { const h = game.scene.getScene('Hunt'); const b = h.brain; const cam = h.cameras.main; return (${f})(h, b, cam); })()`);
 
+/** Taps the button with this text, wherever it is. */
+const tap = async (s, text, p = page) => {
+  await p.waitForTimeout(450);
+  const spot = await p.evaluate(([k, t]) => { const b = game.scene.getScene(k).children.list.find((o) => o.caption?.text.startsWith(t) || o.icon?.texture.key === t); return b && [b.x, b.y]; }, [s, text]);
+  if (!spot) throw new Error(`no button ${text} in ${s}`);
+  await p.mouse.click(spot[0] / 2, spot[1] / 2);
+};
+const texts = (s) => page.evaluate((k) => game.scene.getScene(k).children.list.map((o) => o.text ?? o.caption?.text ?? '').join(' | '), s);
 await page.goto('http://localhost:5199/');
 await scene('Age');
 await page.waitForTimeout(500);
@@ -27,18 +35,33 @@ await scene('Modes');
 await page.waitForTimeout(500);
 await at(1170 - 260, 834);
 await scene('Menu');
-await page.waitForTimeout(500);
-await at(110, 70);
-await page.waitForTimeout(500);
-check('age is shown but cannot be changed', await page.evaluate(() => game.scene.isActive('Menu') && game.scene.getScene('Menu').children.list.some((o) => o.text === 'Age: 21–30')));
+await tap('Menu', 'i-gear');
+await scene('Settings');
+check('settings show the age', (await texts('Settings')).includes('Age: 21–30'));
 await page.reload();
 await page.waitForFunction(() => window.game?.scene.isActive('Menu') || window.game?.scene.isActive('Age'));
 check('age is asked only once', await page.evaluate(() => game.scene.isActive('Menu')));
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
-check('version is shown', await page.evaluate((v) => game.scene.getScene('Menu').children.list.some((o) => o.text === `Version ${v}`), version));
-await page.waitForTimeout(500);
+await tap('Menu', 'i-gear');
+await scene('Settings');
+check('settings show the version', (await texts('Settings')).includes(`Version ${version}`));
+const sw = () => page.evaluate(() => { const s = JSON.parse(localStorage.getItem('CapacitorStorage.save2')); return [s.muted, s.vibrate].join(); });
+await tap('Settings', 'SOUND');
+await tap('Settings', 'VIBRATION');
+await page.waitForTimeout(200);
+const swOff = await sw();
+await tap('Settings', 'SOUND');
+await tap('Settings', 'VIBRATION');
+await page.waitForTimeout(200);
+check('sound and vibration can be switched in the settings', swOff === 'true,false' && (await sw()) === 'false,true', swOff);
+await tap('Settings', 'HOW TO PLAY');
+await scene('Guide');
+await page.waitForTimeout(300);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+check('closing the guide returns to the settings', await page.evaluate(() => game.scene.isActive('Settings') && !game.scene.isActive('Guide') && game.scene.isPaused('Menu')));
 await page.evaluate(() => document.addEventListener('click', (e) => { const a = e.target.closest?.('a[href^=mailto]'); if (a) { window.mail = a.href; e.preventDefault(); } }, true));
-await at(2340 - 168, 1004);
+await tap('Settings', 'FEEDBACK');
 await page.waitForSelector('#feedback textarea');
 await page.click('#feedback .go');
 check('empty feedback is not sent', await page.evaluate(() => !window.mail && document.querySelector('#feedback .note').classList.contains('bad')));
@@ -55,16 +78,31 @@ const mail = decodeURIComponent(await page.evaluate(() => window.mail ?? ''));
 check('feedback opens a filled-in mail', ['mailto:test@example.com', 'I like the fox', '5 of 5', 'Ana', 'ana@example.com', version].every((t) => mail.includes(t)));
 await page.keyboard.press('Escape');
 await page.waitForTimeout(400);
-check('back closes the form and not the game', await page.evaluate(() => !document.getElementById('feedback') && game.scene.isActive('Menu')));
+check('back closes the form and not the game', await page.evaluate(() => !document.getElementById('feedback') && game.scene.isActive('Settings')));
+await page.keyboard.press('Escape');
 await page.waitForTimeout(400);
-await at(1170 + 420, 474);
+check('back closes the settings', await page.evaluate(() => game.scene.isActive('Menu') && !game.scene.isActive('Settings')));
+check('home page names the developer without a contact link', (await texts('Menu')).includes('Developer: Vamsi') && !(await texts('Menu')).includes('Contact'));
+await tap('Menu', 'i-gear');
+await tap('Settings', 'PRIVACY');
+await page.waitForSelector('#privacy .text');
+const policy = await page.evaluate(() => { const t = document.querySelector('#privacy .text'); t.scrollTop = 1e6; const [a, b] = [t.lastElementChild.getBoundingClientRect(), document.querySelector('#privacy button').getBoundingClientRect()]; return t.scrollTop > 0 && a.bottom <= innerHeight && b.top >= 0 && b.right <= innerWidth; });
+await page.screenshot({ path: `${process.argv[2] ?? 'shots'}/privacy.png` });
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+check('privacy policy can be read to the end and closed', policy && (await page.evaluate(() => !document.getElementById('privacy') && game.scene.isActive('Settings'))));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+await tap('Menu', 'i-gear');
+await tap('Settings', 'MODE');
 await scene('Modes');
 await page.waitForTimeout(500);
 await at(1170 + 780, 834);
 await scene('Menu');
 await page.waitForTimeout(400);
-check('mode can be changed in the menu and is kept', await page.evaluate(() => JSON.parse(localStorage.getItem('CapacitorStorage.save2')).mode === 'hard' && game.scene.getScene('Menu').children.list.some((o) => o.caption?.text === 'MODE: HARD')));
-await at(1170 + 420, 474);
+check('mode can be changed in the menu and is kept', await page.evaluate(() => JSON.parse(localStorage.getItem('CapacitorStorage.save2')).mode === 'hard'));
+await tap('Menu', 'i-gear');
+await tap('Settings', 'MODE: HARD');
 await scene('Modes');
 await page.waitForTimeout(500);
 await at(1170 - 260, 834);
@@ -75,9 +113,14 @@ for (const [kid, want] of [[true, 'Menu 12 or under easy'], [false, 'Age null me
   await p.addInitScript((k) => localStorage.setItem('CapacitorStorage.save2', JSON.stringify({ kid: k, points: 700, stars: { mango: 2 } })), kid);
   await p.goto('http://localhost:5199/');
   await p.waitForFunction(() => window.game?.scene.isActive('Menu') || window.game?.scene.isActive('Age'));
-  const got = await p.evaluate(async () => { const { save } = await import('/src/game/store.ts'); return [game.scene.isActive('Menu') ? 'Menu' : 'Age', String(save.age), save.mode, save.points, save.stars.mango].join(' '); });
+  const got = await p.evaluate(async (k) => { const { save } = await import('/src/game/store.ts'); return [game.scene.isActive('Menu') ? 'Menu' : 'Age', String(save.age), save.mode, save.points, save.progress[k ? 'easy' : 'medium'].stars.mango].join(' '); }, kid);
   check(`version 1.4.0 save with kid=${kid} is taken over`, got === `${want} 700 2`, got);
-  if (kid) check('children see no feedback button', await p.evaluate(() => !game.scene.getScene('Menu').children.list.some((o) => o.caption?.text === 'FEEDBACK')));
+  if (kid) {
+    await p.evaluate(() => game.scene.getScene('Menu').settings());
+    await p.waitForFunction(() => game.scene.isActive('Settings'));
+    check('children see no feedback button', await p.evaluate(() => ['Menu', 'Settings'].every((k) => !game.scene.getScene(k).children.list.some((o) => /FEEDBACK|Contact/.test(o.text ?? o.caption?.text ?? '')))));
+    check('children can open the privacy policy', await p.evaluate(() => game.scene.getScene('Settings').children.list.some((o) => o.caption?.text === 'PRIVACY POLICY')));
+  }
   await p.close();
 }
 // Progress from version 0.3.0 must survive the change to eight levels per place.
@@ -86,7 +129,7 @@ await old.addInitScript(() => localStorage.setItem('CapacitorStorage.save1', JSO
 await old.goto('http://localhost:5199/');
 await old.waitForFunction(() => window.game?.scene.isActive('Age'));
 const kept = await old.evaluate(() => JSON.parse(localStorage.getItem('CapacitorStorage.save2')));
-check('old progress is kept', kept.stars.mango === 3 && kept.stars.hare === 2 && kept.stars.rat === 1 && !kept.stars.lemur && kept.points === 2400);
+check('old progress is kept', kept.progress.medium.stars.mango === 3 && kept.progress.medium.stars.hare === 2 && kept.progress.medium.stars.rat === 1 && !kept.progress.medium.stars.lemur && kept.points === 2400);
 await old.close();
 await page.waitForTimeout(500);
 await at(1170, 470);
@@ -227,10 +270,27 @@ check('creature is caught', await hunt("(h, b) => h.over && b.state === 'caught'
 await page.waitForTimeout(4200);
 await page.screenshot({ path: `${process.argv[2] ?? 'shots'}/played.png` });
 const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('CapacitorStorage.save2')));
-check('trophy and points are saved', saved.caught.mango === 1 && saved.points > 500 && saved.stars.mango >= 1, `${saved.points} points, ${saved.stars.mango} stars`);
-await at(1170 + 210 - 212, 540 + 262);
+check('trophy and points are saved', saved.caught.mango === 1 && saved.points > 500 && saved.progress.medium.stars.mango >= 1, `${saved.points} points, ${saved.progress.medium.stars.mango} stars`);
+await tap('Hud', 'NEXT');
 await page.waitForTimeout(1800);
 check('NEXT opens level 2', await hunt('(h) => h.level.index === 1 && !h.over'));
+// A level with three stars is closed in its own mode.
+const map = await browser.newPage({ viewport: { width: 1170, height: 540 } });
+map.on('pageerror', (e) => errors.push(e.message));
+await map.addInitScript(() => localStorage.setItem('CapacitorStorage.save2', JSON.stringify({ age: '21–30', mode: 'easy', hints: ['guide'], progress: { easy: { stars: { mango: 3, lemur: 2 }, best: {} }, medium: { stars: {}, best: {} }, difficult: { stars: {}, best: {} }, hard: { stars: {}, best: {} } } })));
+await map.goto('http://localhost:5199/?scene=Map');
+await map.waitForFunction(() => window.game?.scene.isActive('Map'));
+const level = async (k) => {
+  await map.waitForTimeout(400);
+  const [x, y] = await map.evaluate((n) => { const z = game.scene.getScene('Map').children.list.filter((o) => o.type === 'Container').flatMap((o) => o.list).filter((o) => o.type === 'Zone')[n]; const m = z.getWorldTransformMatrix(); return [m.tx, m.ty]; }, k);
+  await map.mouse.click(x / 2, y / 2);
+  await map.waitForTimeout(900);
+};
+await level(0);
+const closed = await map.evaluate(() => game.scene.isActive('Map') && game.scene.getScene('Map').children.list.some((o) => /is done in Easy mode/.test(o.text ?? '')));
+await level(1);
+check('a finished level is closed, one with two stars is not', closed && (await map.evaluate(() => game.scene.isActive('Hunt') && game.scene.getScene('Hunt').level.index === 1)));
+await map.close();
 // Points buy an upgrade, once there are enough of them.
 const shop = await browser.newPage();
 await shop.addInitScript(() => localStorage.setItem('CapacitorStorage.save2', JSON.stringify({ points: 6000, age: '21–30' })));

@@ -123,24 +123,27 @@ export function openGuide(s: Phaser.Scene, done?: () => void) {
   s.scene.launch('Guide', { from: s.scene.key, done });
   s.scene.bringToTop('Guide');
 }
-/** The sound and vibration switches, the same in the main menu and the pause menu. */
+export function flipSound() {
+  save.muted = !save.muted;
+  applyMute();
+  persist();
+}
+export function flipVibration() {
+  save.vibrate = !save.vibrate;
+  buzz('medium');
+  persist();
+}
+/** The sound and vibration switches in the pause menu. The settings have the same as buttons. */
 export function switches(s: Phaser.Scene, sound: [number, number], vibration: [number, number]) {
   const make = ([x, y]: [number, number], icon: () => string, flip: () => void) => {
     const b: Button = new Button(s, x, y, { w: 108, h: 100, icon: icon(), color: C.edge }, () => {
       flip();
-      persist();
       b.icon!.setTexture(icon());
     });
     return b;
   };
   return [
-    make(sound, () => (save.muted ? 'i-mute' : 'i-sound'), () => {
-      save.muted = !save.muted;
-      applyMute();
-    }),
-    make(vibration, () => (save.vibrate ? 'i-vibrate' : 'i-still'), () => {
-      save.vibrate = !save.vibrate;
-      buzz('medium');
-    }),
+    make(sound, () => (save.muted ? 'i-mute' : 'i-sound'), flipSound),
+    make(vibration, () => (save.vibrate ? 'i-vibrate' : 'i-still'), flipVibration),
   ];
 }

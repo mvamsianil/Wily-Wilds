@@ -1,5 +1,6 @@
 import { CAST, dropCritters } from '../art/textures';
 import Phaser from 'phaser';
+import { AD_DARTS, AD_TIME, showBreak } from '../game/ads';
 import { sfx } from '../game/audio';
 import { done, nextOpen, save } from '../game/store';
 import { balance } from '../game/upgrades';
@@ -20,6 +21,8 @@ export class Hud extends Phaser.Scene {
   private toasts: string[] = [];
   private overlay = false;
   private left = 0;
+  /** What the back button does while an ad is offered. */
+  private refuse: (() => void) | null = null;
   constructor() {
     super('Hud');
   }
@@ -29,6 +32,7 @@ export class Hud extends Phaser.Scene {
     dropCritters(this, [...CAST, (this.scene.get('Hunt') as Hunt).level.species.id]);
     this.hunt = data.hunt;
     this.overlay = false;
+    this.refuse = null;
     this.toasts = [];
     this.toastBox = undefined;
     const { width: w, height: h } = this.scale;
@@ -57,7 +61,7 @@ export class Hud extends Phaser.Scene {
     label(this, r - 120, h - 80, 'Pebble', 28);
     label(this, r - 300, h - 80, 'Lure', 28).setName('lureText');
 
-    onBack(this, () => (this.overlay ? undefined : this.pause()));
+    onBack(this, () => (this.refuse ? this.refuse() : this.overlay ? undefined : this.pause()));
     const relayout = () => {
       if (this.overlay) return;
       const go = () => this.scene.restart({ hunt: this.hunt });
@@ -144,7 +148,33 @@ export class Hud extends Phaser.Scene {
     all.push(new Button(this, w / 2, h / 2 + 244, { w: 460, text: 'LEAVE HUNT', color: C.coral }, () => this.leave('Map')));
   }
 
-  result(won: boolean, r: { got: boolean[]; points: number; gain: number; first: boolean; reason: string }) {
+  /** Time or darts ran out. The player chooses: watch an ad and go on, or end the hunt. */
+  offer(what: 'darts' | 'time', answer: (yes: boolean) => void) {
+    this.overlay = true;
+    this.toasts = [];
+    this.toastBox?.setVisible(false);
+    const { width: w, height: h } = this.scale;
+    const [x, y] = [w / 2, h / 2];
+    const time = what === 'time';
+    const all: Phaser.GameObjects.GameObject[] = [];
+    const choose = (yes: boolean) => {
+      if (!this.refuse) return;
+      this.refuse = null;
+      all.forEach((o) => o.destroy());
+      this.overlay = false;
+      answer(yes);
+    };
+    this.refuse = () => choose(false);
+    all.push(this.add.rectangle(0, 0, w, h, 0x0e0b22, 0.66).setOrigin(0).setInteractive(), panel(this, x, y, 1000, 620));
+    all.push(title(this, x, y - 215, time ? 'TIME IS UP!' : 'NO DARTS LEFT!', 78, '#ff8a7d'));
+    all.push(this.add.image(x - 340, y - 40, time ? 'i-clock' : 'dart').setScale(time ? 1.5 : 1.7));
+    all.push(label(this, x + 90, y - 80, `Watch an ad for ${time ? `${AD_TIME} more seconds` : `${AD_DARTS} more darts`}?`, 42, '#fff6e0', 640));
+    all.push(label(this, x + 90, y + 32, `You then go without the star for ${time ? 'time' : 'darts'}.`, 32, '#cfc8ff', 640));
+    all.push(new Button(this, x - 225, y + 190, { w: 420, h: 112, text: 'WATCH AD', color: C.teal, size: 46 }, () => choose(true)));
+    all.push(new Button(this, x + 225, y + 190, { w: 420, h: 112, text: 'NO THANKS', color: C.edge, size: 46 }, () => choose(false)));
+  }
+
+  result(won: boolean, r: { got: boolean[]; points: number; gain: number; first: boolean; reason: string; ad: boolean }) {
     this.overlay = true;
     this.toastBox?.destroy();
     const { width: w, height: h } = this.scale;
@@ -169,7 +199,7 @@ export class Hud extends Phaser.Scene {
       for (let i = 0; i < 3; i++) {
         this.add.image(tx + (i - 1) * 150, cy - 80 - (i === 1 ? 22 : 0), 'star0').setScale(1.1);
         // Each star stands for one thing, so only what was really earned lights up.
-        const [name, small] = [['Caught', ''], [part, 'darts left'], [part, 'time left']][i];
+        const [name, small] = [['Caught', ''], this.hunt.aided === 'darts' ? ['Extra darts', 'from an ad'] : [part, 'darts left'], this.hunt.aided === 'time' ? ['Extra time', 'from an ad'] : [part, 'time left']][i];
         label(this, tx + (i - 1) * 150, cy + 18, small ? `${name}\n${small}` : name, 24, r.got[i] ? '#ffc13d' : '#a59fd0');
         if (r.got[i])
           this.time.delayedCall(350 + i * 330, () => {
@@ -187,10 +217,18 @@ export class Hud extends Phaser.Scene {
       label(this, tx, cy + 50, `Hunter's note: ${level.species.bio}`, 34, '#cfc8ff', 540);
     }
     const next = won ? nextOpen(level.index) : -1;
-    const buttons: [string, number, () => void][] = [['MAP', C.violet, () => this.leave('Map')]];
+    let leaving = false;
+    // An ad between hunts comes after the result has been seen, never during a hunt.
+    const on = async (scene: string, data?: object) => {
+      if (leaving) return;
+      leaving = true;
+      if (r.ad) await showBreak();
+      this.leave(scene, data);
+    };
+    const buttons: [string, number, () => void][] = [['MAP', C.violet, () => void on('Map')]];
     // With three stars there is nothing left to win here in this mode.
-    if (!done(level.index)) buttons.unshift(['RETRY', next >= 0 ? C.teal : C.coral, () => this.leave('Hunt', { level: level.index })]);
-    if (next >= 0) buttons.unshift(['NEXT', C.coral, () => this.leave('Hunt', { level: next })]);
+    if (!done(level.index)) buttons.unshift(['RETRY', next >= 0 ? C.teal : C.coral, () => void on('Hunt', { level: level.index })]);
+    if (next >= 0) buttons.unshift(['NEXT', C.coral, () => void on('Hunt', { level: next })]);
     const three = buttons.length === 3;
     const step = three ? 212 : 300;
     buttons.forEach(([text, color, go], i) => new Button(this, tx + (i - (buttons.length - 1) / 2) * step, cy + 262, { w: step - 14, h: 112, text, color, size: three ? 42 : 48 }, go));

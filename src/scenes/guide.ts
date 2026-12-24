@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { propTexture } from '../art/textures';
+import { AD_DARTS, AD_TIME, HUNTS_PER_AD } from '../game/ads';
 import { sfx } from '../game/audio';
 import { save } from '../game/store';
 import { Critter, type Pose } from './critter';
@@ -114,6 +115,19 @@ export class Guide extends Phaser.Scene {
             for (const [k, dx, dy] of [['i-clock', -70, -65], ['i-ice', 70, -65], ['dart', -70, 65], ['i-moon', 70, 65]] as const) this.pic(k, x + dx, y + dy, 1.05);
           } },
           { head: 'Your points', text: 'Spend your points in the main menu on new blasters and better darts.', draw: (x, y) => void this.pic('blaster-comet', x, y, 0.8) },
+        ],
+      },
+      {
+        name: 'HELP FROM ADS',
+        cards: [
+          { head: 'Go on hunting', text: `Out of time or darts? Watch an ad for ${AD_TIME} more seconds or ${AD_DARTS} more darts, once per hunt.`, draw: (x, y) => {
+            this.pic('i-clock', x - 80, y, 1.25);
+            this.pic('dart', x + 85, y, 1.4);
+          } },
+          { head: 'It costs a star', text: 'Extra darts mean no star for darts. Extra time means no star for time.', draw: (x, y) => {
+            for (const i of [-1, 0, 1]) this.pic(i === 1 ? 'star0' : 'star', x + i * 112, y - (i ? 0 : 26), 0.98);
+          } },
+          { head: 'Always free', text: `No need to watch: just try again. A short ad also comes after every ${HUNTS_PER_AD} hunts and each finished place.`, draw: (x, y) => void this.pic('i-trophy', x, y, 2.1) },
         ],
       },
       {

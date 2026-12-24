@@ -20,13 +20,15 @@ interface Save extends Rack {
   muted: boolean;
   vibrate: boolean;
   hints: string[];
+  /** Finished hunts since the last ad. */
+  hunts: number;
 }
 const KEY = 'save2';
 /** Up to version 0.3.0 stars were stored by level number, in this order. */
 const OLD = 'mango lemur hare fox jaguar rat cat raccoon squirrel neon mouse hamster hedgehog glider truffle pup koala weasel badger lion'.split(' ');
 const byId = (list: (number | null)[] = []) => Object.fromEntries(list.flatMap((v, i) => (v && OLD[i] ? [[OLD[i], v]] : [])));
 const blank = (): Progress => ({ stars: {}, best: {} });
-export const save: Save = { progress: { easy: blank(), medium: blank(), difficult: blank(), hard: blank() }, points: 0, spent: 0, up: { power: 0, speed: 0, focus: 0 }, guns: [], gun: 'classic', age: null, mode: 'medium', caught: {}, muted: false, vibrate: true, hints: [] };
+export const save: Save = { progress: { easy: blank(), medium: blank(), difficult: blank(), hard: blank() }, points: 0, spent: 0, up: { power: 0, speed: 0, focus: 0 }, guns: [], gun: 'classic', age: null, mode: 'medium', caught: {}, muted: false, vibrate: true, hints: [], hunts: 0 };
 
 type OldSave = Partial<Save> & Partial<Progress> & { kid?: boolean | null };
 /**
@@ -85,6 +87,11 @@ export function record(level: number, stars: number, points: number) {
   save.caught[id] = (save.caught[id] ?? 0) + 1;
   persist();
   return { gain, first };
+}
+/** Every creature of the place has been caught in this mode. */
+export function placeDone(level: number) {
+  const from = level - (level % PER);
+  return LEVELS.slice(from, from + PER).every((_, i) => starsOf(from + i) > 0);
 }
 /** Shows a hint once per player. */
 export function once(id: string) {

@@ -1,6 +1,6 @@
 # Google Play texts
 
-Draft for version 2.1.0. Change them freely before you upload them.
+Draft for version 2.2.0. Change them freely before you upload them.
 
 ## Title (up to 30 characters)
 
@@ -36,9 +36,11 @@ PLAY YOUR WAY
 • Grab the help that floats by: extra time, more darts, ice and moon
 • Fill your trophy room and read each creature's secret
 
-GENTLE AND PRIVATE
+FREE, GENTLE AND CHILD-SAFE
 • No blood and no hurt animals. The darts only make creatures sleepy
-• No ads and no purchases
+• Completely free: nothing to buy, ever
+• A few ads between hunts, suitable for all ages and never personalized
+• Out of time or darts? Watch an ad for a little extra, or just try again
 • No account, and it works without internet
 • Your progress stays on your device
 

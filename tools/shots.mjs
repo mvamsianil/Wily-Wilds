@@ -47,7 +47,11 @@ all.blasters = ['Blasters', 0];
 all.comet = ['Hunt', 0, (g) => { const h = g.scene.getScene('Hunt'); h.blaster.setTexture('blaster-thumper'); }];
 for (const kind of ['clock', 'ice', 'darts', 'moon'])
   all[`help-${kind}`] = ['Hunt', 25, `(g) => { const h = g.scene.getScene('Hunt'); const r = Math.random; const k = ['clock', 'ice', 'darts', 'moon'].indexOf('${kind}'); h.helped = []; h.helpWait = 0; Math.random = () => (k + 0.1) / 4; h.assist(0.01); Math.random = r; ${kind === 'ice' ? "const b = h.brain; b.chill = 9; b.hear(b.x, b.y - 80, 'pebble'); h.cameras.main.scrollX = b.x - 1100; h.help.box.x = b.x + 300;" : ''} }`, 700];
-all.guide5 = ['Menu', 0, (g) => { const m = g.scene.getScene('Menu'); m.scene.pause(); m.scene.launch('Guide', { from: 'Menu', page: 5 }); }, 1200];
+for (const page of [5, 6]) all[`guide${page}`] = ['Menu', 0, `(g) => { const m = g.scene.getScene('Menu'); m.scene.pause(); m.scene.launch('Guide', { from: 'Menu', page: ${page} }); }`, 1200];
+const withAds = "window.pretendAds({ load: async () => {}, show: async () => true }); const h = g.scene.getScene('Hunt');";
+all.adTime = ['Hunt', 9, `(g) => { ${withAds} setTimeout(() => (h.clockLeft = 0.05), 200); }`, 1500];
+all.adDarts = ['Hunt', 9, `(g) => { ${withAds} setTimeout(() => (h.darts = 0), 200); }`, 3500];
+all.adWin = ['Hunt', 9, `(g) => { ${withAds} h.aided = 'darts'; for (let i = 0; i < 9; i++) h.brain.hit(true); }`, 5200];
 all.winQuick = ['Hunt', 7, (g) => { const h = g.scene.getScene('Hunt'); h.darts = 1; for (let i = 0; i < 6; i++) h.brain.hit(true); }, 5200];
 // One wide view and one of the water for every place, by its number: node tools/shots.mjs <folder> wide4 water4
 const goTo = (kind) => `(g) => { const h = g.scene.getScene('Hunt'); const b = h.brain; const w = b.spots.find((s) => s.kind === '${kind}'); Object.assign(b, { state: '${kind === 'water' ? 'drink' : 'eat'}', spot: w, x: w.x, y: w.y, thirst: 0.95, hunger: 0.95 }); h.cameras.main.scrollX = w.x - 900; }`;

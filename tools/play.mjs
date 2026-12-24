@@ -143,7 +143,7 @@ check('locked level does not open', await page.evaluate(() => game.scene.isActiv
 await at(...lv1);
 await scene('Guide');
 check('guide opens before the first hunt and the hunt waits', await page.evaluate(() => game.scene.isPaused('Hunt') && game.scene.isPaused('Hud')));
-for (let i = 0; i < 6; i++) {
+for (let i = 0; i < 7; i++) {
   await page.waitForTimeout(250);
   await at(1170 + 560, 540 + 385);
 }
@@ -324,6 +324,75 @@ await card(0);
 check('a blaster is bought once, refused without points, and can be switched', bought === '13000 feather feather' && refused === bought && (await rack()) === '13000 classic feather', `${bought} | ${await rack()}`);
 await guns.close();
 await shop.close();
+
+// Ads, with a pretend source: what they give, what they cost, and when they come.
+const ad = await browser.newPage({ viewport: { width: 1170, height: 540 } });
+ad.on('pageerror', (e) => errors.push(e.message));
+const place = Object.fromEntries('mango lemur coati hare sloth fox ocelot'.split(' ').map((k) => [k, 1]));
+await ad.addInitScript((stars) => localStorage.getItem('CapacitorStorage.save2') || localStorage.setItem('CapacitorStorage.save2', JSON.stringify({ age: '12 or under', mode: 'medium', hints: ['guide', 'look', 'tap', 'needs', 'tools'], progress: { easy: { stars: {}, best: {} }, medium: { stars, best: {} }, difficult: { stars: {}, best: {} }, hard: { stars: {}, best: {} } } })), place);
+await ad.goto('http://localhost:5199/?scene=Hunt&level=0');
+const hunting = () => ad.waitForFunction(() => window.game?.scene.isActive('Hunt') && game.scene.isActive('Hud') && !game.scene.getScene('Hunt').over, null, { timeout: 30000 });
+const inAd = (f, arg) => ad.evaluate(`(${f})(game.scene.getScene('Hunt'), ${JSON.stringify(arg ?? null)})`);
+const words = () => ad.evaluate(() => game.scene.getScene('Hud').children.list.map((o) => o.text ?? o.caption?.text ?? '').join(' | '));
+const source = async (watched) => { await ad.evaluate((w) => { window.shown = []; pretendAds(w === null ? null : { load: async () => {}, show: async (k) => (window.shown.push(k), w) }); }, watched); await ad.waitForTimeout(100); };
+const again = async (level) => { await ad.evaluate((l) => { game.scene.stop('Hud'); game.scene.start('Hunt', { level: l }); }, level); await ad.waitForTimeout(600); await hunting(); };
+await hunting();
+await source(null);
+await inAd((h) => void (h.clockLeft = 0.05));
+await ad.waitForTimeout(1200);
+check('without internet no ad is offered, and the hunt can be tried again', /IT GOT AWAY/.test(await words()) && /RETRY/.test(await words()));
+await again(0);
+await source(true);
+await inAd((h) => void (h.clockLeft = 0.05));
+await ad.waitForTimeout(500);
+check('an ad is offered when time runs out, and the hunt waits', /TIME IS UP/.test(await words()) && (await ad.evaluate(() => game.scene.isPaused('Hunt'))));
+await tap('Hud', 'WATCH AD', ad);
+await ad.waitForTimeout(400);
+const more = await inAd((h) => h.clockLeft);
+check('a watched ad gives 15 seconds', more > 13 && more <= 15 && (await ad.evaluate(() => shown.join() === 'help' && game.scene.isActive('Hunt'))), more.toFixed(1));
+await inAd((h) => { h.clockLeft = 500; for (let i = 0; i < 9; i++) h.brain.hit(true); });
+await ad.waitForTimeout(2500);
+check('extra time costs the star for time, and nothing else', (await ad.evaluate(() => JSON.parse(localStorage.getItem('CapacitorStorage.save2')).progress.medium.stars.mango)) === 2 && /from an ad/.test(await words()));
+await again(1);
+await inAd((h) => void (h.darts = 0));
+await ad.waitForTimeout(2200);
+const noDarts = /NO DARTS LEFT/.test(await words());
+await tap('Hud', 'WATCH AD', ad);
+await ad.waitForTimeout(400);
+check('a watched ad gives 3 darts', noDarts && (await inAd((h) => h.darts)) === 3);
+await inAd((h) => void (h.darts = 0));
+await ad.waitForTimeout(2800);
+check('help from an ad comes once per hunt', /IT GOT AWAY/.test(await words()));
+await again(1);
+await source(false);
+await inAd((h) => void (h.clockLeft = 0.05));
+await ad.waitForTimeout(500);
+await tap('Hud', 'WATCH AD', ad);
+await ad.waitForTimeout(1200);
+check('an ad closed too early gives nothing', /IT GOT AWAY/.test(await words()));
+await source(true);
+for (let i = 2; i <= 3; i++) {
+  await tap('Hud', 'RETRY', ad);
+  await ad.waitForTimeout(600);
+  await hunting();
+  await inAd((h) => void (h.clockLeft = 0.05));
+  await ad.waitForTimeout(500);
+  await ad.keyboard.press('Escape');
+  await ad.waitForTimeout(1000);
+}
+const quiet = await ad.evaluate(() => shown.length);
+await tap('Hud', 'MAP', ad);
+await ad.waitForTimeout(800);
+check('one ad after the third hunt, once the result was seen', quiet === 0 && (await ad.evaluate(() => shown.join() === 'break' && game.scene.isActive('Map'))));
+// Seven of the eight are caught, so the last one finishes the place. The count starts at 0, so only that can bring an ad.
+await ad.evaluate(() => { game.scene.stop('Map'); window.shown = []; });
+await again(7);
+await inAd((h) => { for (let i = 0; i < 30; i++) h.brain.hit(true); });
+await ad.waitForTimeout(3500);
+await tap('Hud', 'MAP', ad);
+await ad.waitForTimeout(800);
+check('one ad after a finished place', await ad.evaluate(() => shown.join() === 'break' && game.scene.isActive('Map')), await ad.evaluate(() => shown.join()));
+await ad.close();
 await page.bringToFront();
 await page.waitForTimeout(1200);
 const fps = await page.evaluate(() => Math.round(game.loop.actualFps));

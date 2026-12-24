@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# The ad library brings an older androidx.room, which creates its database by name. Without this the release crashes at the start.
+-keep class * extends androidx.room.RoomDatabase { void <init>(); }

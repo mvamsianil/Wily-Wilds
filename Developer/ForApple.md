@@ -1,6 +1,6 @@
 # Wily Wilds on iPhone and iPad: from here to the App Store
 
-**Version:** 2.1.0 on Android, no Apple version yet · **Test device:** iPad 9th generation · **Rules last checked:** 2026-12-23
+**Version:** 2.2.0 on Android, no Apple version yet · **Test device:** iPad 9th generation · **Rules last checked:** 2026-12-23
 
 ## Where we are
 
@@ -85,7 +85,7 @@ Free, and no Apple account needed. The iPad and this computer must be on the sam
 
 ## 6. Test before release
 
-- [x] **Dev** Shared checks pass: 55 unit tests, 47 gameplay checks and the tour of 15 places
+- [x] **Dev** Shared checks pass: 58 unit tests, 56 gameplay checks and the tour of 15 places
 - [ ] **Dev** Try it in Apple's simulators: small iPhone, large iPhone, iPad
 - [ ] **You** Install it on the iPad 9 through TestFlight, as an internal tester. This needs no Apple review
 - [ ] **You** Play every place. Check speed, sound, saved progress and switching between apps
@@ -109,7 +109,7 @@ Screenshot sizes are in [Apple's list][shots].
 
 ## 8. Forms in App Store Connect
 
-- [ ] **You** App privacy: data not collected
+- [ ] **You** App privacy: decide first if the Apple version gets ads. With ads, Google's library collects data and it must be declared
 - [ ] **You** [Age rating][age] questions: cartoon violence with sleep darts, nothing realistic. Apple works out the rating from your answers
 - [ ] **You** [Trader status][trader] for the European Union. Without it the game can't be sold there. Traders must show their address and contact details publicly
 - [ ] **You** Price (free), countries and category (Games)

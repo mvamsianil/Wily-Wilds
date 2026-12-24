@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(AdsPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Waiting quietly is part of the game, so the screen must not switch off.

@@ -1,6 +1,6 @@
 # Wily Wilds
 
-**Version:** v2.1.0
+**Version:** v2.2.0
 
 A 2D hunting game for Android, and later iOS. A clever creature hides behind trees, cars or cookie jars.
 It hears your darts, remembers where you shot and runs for new cover. It also gets tired, thirsty and hungry,
@@ -32,6 +32,8 @@ Nobody gets hurt: you fire sleep darts at cartoon creatures, and a caught creatu
 - It gives no sign when it moves, and may turn back halfway. Watch the gaps between hiding places.
 - Help floats by now and then. Tap it to throw a stone at it: a clock adds 10 seconds, a snowflake slows the creature, darts add two, a moon keeps it sleepy. Two come per hunt at most, and not in the first 20 seconds unless darts run low.
 - Stars: one for the catch, one for having half your darts left, one for half the time.
+- When time or darts run out, an ad can give 15 more seconds or 3 more darts, once per hunt. Extra darts cost the star for darts, extra time the star for time. Trying again is always free.
+- One ad also comes after every third finished hunt, and when all 8 creatures of a place are caught. Without internet there are no ads. There is nothing to buy with real money.
 - Points buy upgrades: power, speed and focus, five levels each. They cost 5,000 to 25,000 points and add 5% each. Your rank never drops.
 - Points also buy four more blasters, each with its own power, speed and accuracy. Upgrades work with all of them.
 - Four game modes: easy, medium, difficult and hard. Each has its own stars and unlocked levels, while points, trophies, blasters and upgrades are shared. They change the darts, the time, the creature and how much help comes. Difficult pays 25% more points, hard 50%. Change it in the settings at any time.
@@ -81,6 +83,7 @@ gradlew bundleRelease     # AAB for Google Play, needs a signing key first
 | `src/places/` | One file per place, from the classroom on |
 | `src/game/help.ts`, `upgrades.ts`, `blasters.ts` | Power-ups during a hunt, and what points can buy |
 | `src/game/modes.ts` | The four game modes and the age groups |
+| `src/game/ads.ts`, `AdsPlugin.java` | When ads come and what they give, and the link to Google AdMob. Every request is marked as for a child |
 | `src/game/feedback.ts`, `src/scenes/feedback.ts` | The feedback form and the mail it writes |
 | `src/art/` | Painters for creatures, props and backdrops |
 | `src/scenes/hunt.ts`, `hud.ts`, `menus.ts`, `extras.ts` | The hunt, what is on screen during it, all menus, and the settings, age, mode, upgrade and blaster screens |
@@ -91,6 +94,7 @@ gradlew bundleRelease     # AAB for Google Play, needs a signing key first
 
 ## Before the first store release
 
+- Put the real AdMob IDs in two places: `REAL` in `src/game/ads.ts` (two ad units) and `admobAppId` in `android/gradle.properties`. Until then Google's test ads are shown. Never tap real ads in your own game.
 - The signing key is in the `.wilywilds` folder in the Windows user folder, with a private backup. Release builds use it, and it must never be in this repository.
 - Enter the link to the public privacy policy (`docs/privacy-policy.md`) in Play Console. Update the page together with `src/scenes/privacy.ts` whenever the game stores or sends something new.
 - iOS needs a Mac with Xcode: `npm install @capacitor/ios`, then `npx cap add ios`.

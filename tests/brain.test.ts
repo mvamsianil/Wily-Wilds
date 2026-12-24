@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Brain, type Spot, type Traits } from '../src/game/brain';
 import { earned, LEVELS, PER, SPECIES, starsFor, THEMES } from '../src/game/data';
 import { BLASTERS, choose, shot, type Rack } from '../src/game/blasters';
+import { adReady, countHunt, pretendAds } from '../src/game/ads';
 import { FIRST_HELP, HELP, LATER_HELP, waitFor, nextHelp, type Help } from '../src/game/help';
 import { mailLink, problem } from '../src/game/feedback';
 import { inMode, MODE_IDS, MODES } from '../src/game/modes';
@@ -254,6 +255,25 @@ describe('levels', () => {
     expect(starsFor(l, 0, 0)).toBe(1);
     expect(THEMES.map((x) => x.species.length)).toEqual(THEMES.map(() => PER));
     expect(starsFor(l, l.darts, l.time)).toBe(3);
+  });
+});
+
+describe('ads', () => {
+  it('come after every third hunt, and after a finished place', () => {
+    save.hunts = 0;
+    expect([1, 2, 3, 4, 5, 6].map(() => countHunt(false, false))).toEqual([false, false, true, false, false, true]);
+    expect(countHunt(true, false)).toBe(true);
+    expect([1, 2, 3].map(() => countHunt(false, false))).toEqual([false, false, true]);
+  });
+  it('never come twice in one hunt, and an ad for help starts the count again', () => {
+    save.hunts = 2;
+    expect(countHunt(false, true)).toBe(false);
+    expect(countHunt(true, true)).toBe(false);
+    expect(save.hunts).toBe(0);
+  });
+  it('are not there without internet', () => {
+    pretendAds(null);
+    expect(adReady('help')).toBe(false);
   });
 });
 

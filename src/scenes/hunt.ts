@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FAR, MID, BACKDROPS } from '../art/backdrops';
 import { PAD, themeTextures } from '../art/textures';
+import { AD_DARTS, AD_TIME, adReady, countHunt, stockAds, watchForHelp } from '../game/ads';
 import { ambience, sfx } from '../game/audio';
 import { Brain, type Spot } from '../game/brain';
 import { earned, LEVELS, pointsFor, themeOf, type Level } from '../game/data';
@@ -8,7 +9,7 @@ import { EXTRA_DARTS, EXTRA_TIME, FIRST_HELP, HELP, HURRY, ICE_TIME, LATER_HELP,
 import { inMode, MODES } from '../game/modes';
 import { layout, MOVERS, treasures, type Placed, type Treasure } from '../game/layout';
 import { buzz } from '../game/native';
-import { once, record, save } from '../game/store';
+import { once, placeDone, record, save } from '../game/store';
 import { blasterOf, shot } from '../game/blasters';
 import { clamp, HORIZON, LANES, scaleAt, seeded, VIEW_H, WORLD_W } from '../game/world';
 import { Critter, S, type Pose } from './critter';
@@ -30,6 +31,8 @@ export class Hunt extends Phaser.Scene {
   tool: Tool = 'dart';
   pebbleWait = 0;
   over = false;
+  /** What an ad gave in this hunt. The star for it is lost, and it comes only once. */
+  aided: 'darts' | 'time' | null = null;
   private clockLeft = 0;
   private props: Prop[] = [];
   private critter!: Critter;
@@ -76,6 +79,8 @@ export class Hunt extends Phaser.Scene {
     this.lures = this.level.lures;
     this.tool = 'dart';
     this.over = false;
+    this.aided = null;
+    stockAds();
     this.pebbleWait = this.reload = this.bonus = this.streak = 0;
     this.busWait = 9;
     this.bus = undefined;
@@ -391,9 +396,9 @@ export class Hunt extends Phaser.Scene {
     this.traffic(dt);
     if (this.over) return;
     this.assist(dt);
-    if (this.clockLeft <= 0) this.lose('Time ran out and it slipped away.');
+    if (this.clockLeft <= 0) this.runOut('time');
     // While more darts are floating by, there is still a chance.
-    else if (this.darts === 0 && this.reload < -1.2 && this.help?.kind !== 'darts') this.lose('You ran out of darts.');
+    else if (this.darts === 0 && this.reload < -1.2 && this.help?.kind !== 'darts') this.runOut('darts');
   }
 
   private react() {
@@ -511,10 +516,15 @@ export class Hunt extends Phaser.Scene {
     this.over = true;
     const c = this.critter;
     const left = Math.max(0, this.clockLeft);
-    const got = earned(this.level, this.darts, left);
+    // What came from an ad earns no star and no points.
+    const spare = this.aided === 'darts' ? 0 : this.darts;
+    const quick = this.aided === 'time' ? 0 : left;
+    const got = earned(this.level, spare, quick);
     const stars = got.filter(Boolean).length;
-    const points = Math.round(pointsFor(this.level, this.darts, left, this.bonus) * MODES[save.mode].reward);
+    const points = Math.round(pointsFor(this.level, spare, quick, this.bonus) * MODES[save.mode].reward);
+    const before = placeDone(this.level.index);
     const { gain, first } = record(this.level.index, stars, points);
+    const ad = countHunt(!before && placeDone(this.level.index), !!this.aided);
     sfx.win();
     buzz('heavy');
     this.bubble.setVisible(false);
@@ -532,11 +542,34 @@ export class Hunt extends Phaser.Scene {
     const snooze = (_: number, ms: number) => c.active && c.animate('sleep', Math.min(ms, 50) / 1000);
     this.events.on('update', snooze);
     this.events.once('shutdown', () => this.events.off('update', snooze));
-    this.time.delayedCall(1600, () => this.hud.result(true, { got, points, gain, first, reason: '' }));
+    this.time.delayedCall(1600, () => this.hud.result(true, { got, points, gain, first, reason: '', ad }));
+  }
+  /** Time or darts are gone. With internet, an ad can give a little more, once per hunt. */
+  private runOut(what: 'darts' | 'time') {
+    const reason = what === 'time' ? 'Time ran out and it slipped away.' : 'You ran out of darts.';
+    // More darts are no use without time, and the other way round.
+    const useful = what === 'time' ? this.darts > 0 : this.clockLeft > 5;
+    if (this.aided || !useful || !adReady('help')) return this.lose(reason);
+    this.over = true;
+    this.pan.id = -1;
+    this.pan.v = 0;
+    this.scene.pause();
+    this.hud.offer(what, async (yes) => {
+      const watched = yes && (await watchForHelp());
+      this.scene.resume();
+      if (!watched) return this.lose(reason);
+      this.aided = what;
+      if (what === 'time') this.clockLeft = AD_TIME;
+      else this.darts += AD_DARTS;
+      this.reload = 0;
+      this.over = false;
+      this.hud.toast(what === 'time' ? `${AD_TIME} more seconds. Go!` : `${AD_DARTS} more darts. Make them count!`);
+    });
   }
   private lose(reason: string) {
     this.over = true;
+    const ad = countHunt(false, !!this.aided);
     sfx.lose();
-    this.time.delayedCall(500, () => this.hud.result(false, { got: [], points: 0, gain: 0, first: false, reason }));
+    this.time.delayedCall(500, () => this.hud.result(false, { got: [], points: 0, gain: 0, first: false, reason, ad }));
   }
 }

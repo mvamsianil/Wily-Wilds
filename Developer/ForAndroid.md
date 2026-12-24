@@ -1,23 +1,23 @@
 # Wily Wilds on Android: from here to Google Play
 
-**Version:** 2.1.0 (code 16) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
+**Version:** 2.2.0 (code 17) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
 
 ## Where we are
 
-**Progress: 31 of 63 steps (49%)**
+**Progress: 33 of 66 steps (50%)**
 
 `██████████░░░░░░░░░░`
 
-**You are here:** version 2.1.0 is signed and ready to upload, and the store texts and pictures are drafted. Next: play all places on the phone, and open the Play Console account.
+**You are here:** version 2.2.0 has ads, with Google's test ads for now. Next: open an AdMob account for the real ad IDs, play all places on the phone, and open the Play Console account.
 
 **What holds up the launch most:** the closed test, which needs 12 testers for 14 days in a row. Start looking for testers early.
 
 | Stage | Done | Status |
 |---|---|---|
-| 1. Decide first | 4 of 6 | 🟡 Started |
+| 1. Decide first | 5 of 6 | 🟡 Started |
 | 2. Build the game | 7 of 7 | ✅ Done |
 | 3. Test before release | 6 of 11 | 🟡 Started |
-| 4. Signed release build | 5 of 6 | 🟡 Started |
+| 4. Signed release build | 6 of 9 | 🟡 Started |
 | 5. Privacy policy | 4 of 4 | ✅ Done |
 | 6. Store page | 5 of 6 | 🟡 Started |
 | 7. Google Play account | 0 of 4 | ⬜ Not started |
@@ -41,11 +41,13 @@ These are hard or impossible to change after the first upload.
 - [ ] **You** Search for the name in the [official Indian trademark register][tmindia], classes 9, 28 and 41. It asks for a captcha and a one-time code. A first look on 2026-12-24 through [QuickCompany][tmcopy], an unofficial copy, found no "Wily Wilds". Closest: "Wily Frenzy" (class 41, registered, entertainment including virtual games), "Wily" (class 9, opposed, electronics) and "Mascot of Wily" (class 9, new application, mobile apps)
 - [x] **You** Confirm the app ID: `com.wilywilds.game` (2026-12-24). It is **permanent** after the first upload
 - [x] **You** Decide who the game is for: all ages (2026-12-24). See the note below
-- [ ] **You** Decide if it is free, paid or has ads. Version 1.0.0 is free with no ads or purchases. A free app can't be made paid later
+- [x] **You** Decide if it is free, paid or has ads: free with child-safe ads, and nothing to buy (2026-12-24). A free app can't be made paid later
 
-> **Who is it for?** Cartoon animals appeal to children. Google can reject an app that says "13 and over" when its listing looks made for children, and it reviews [the declared age groups][audience]. If you include children under 13, the [Families rules][families] apply. That is easier for us than for most games, because this one has no ads, accounts, chat or data collection.
+> **Who is it for?** Cartoon animals appeal to children. Google can reject an app that says "13 and over" when its listing looks made for children, and it reviews [the declared age groups][audience]. If you include children under 13, the [Families rules][families] apply. This game has no accounts or chat, but since 2.2.0 it has ads.
 >
 > **All ages includes children under 13, so the Families rules apply.** The game asks once for an age group. The answer stays on the phone, and it only decides if the feedback button is shown. The privacy policy says so.
+>
+> **Ads (2.2.0):** Google AdMob, with every request marked as for a child: no personalized ads, only ads rated for everyone, and no advertising ID. Google demands [certified ad libraries][families] and ads that can be closed after 5 seconds. Ours, `play-services-ads` 25.6.0, is on the [list of certified libraries][certified], which asks for 19.0.0 or later (checked 2026-12-24). Google's newer "Next-Gen" library is not on it, so don't switch.
 >
 > **Feedback form (1.4.0):** it opens the player's own mail app, and only players aged 13 and over see it. The privacy policy says what you do with those mails.
 
@@ -63,13 +65,13 @@ These are hard or impossible to change after the first upload.
 
 **Automatic checks.** Run them before every release:
 
-- [x] **Dev** Unit tests: creature AI, levels and difficulty (55 of 55)
-- [x] **Dev** Gameplay in a real browser with taps and drags (47 of 47)
+- [x] **Dev** Unit tests: creature AI, levels and difficulty (58 of 58)
+- [x] **Dev** Gameplay in a real browser with taps and drags (56 of 56)
 - [x] **Dev** Tour of all 15 places: no errors, memory stays level
 
 **On a real phone:**
 
-- [x] Version 2.0.0 installed on the Galaxy S24 FE
+- [x] Version 2.2.0 installed on the Galaxy S24 FE
 - [ ] **You** Play at least one level in every place
 - [ ] **You** Check that it stays smooth, above all in the funfair and the space station
 - [ ] **You** Try both switches, the pause menu, the back button, and a phone call or app switch during a hunt
@@ -85,10 +87,13 @@ These are hard or impossible to change after the first upload.
 - [x] **Dev** Create the signing key, stored outside the project folder: `.wilywilds` in your Windows user folder
 - [x] **You** Keep a copy of the whole `.wilywilds` folder somewhere private, off this computer. It holds the key and its password. Never put it on GitHub or in a chat. Backed up on 2026-12-24
 - [x] **Dev** Connect the key to the release build
-- [x] **Dev** Build the signed app bundle (`.aab`), the format Google Play takes: `releases/WilyWilds-2.1.0.aab`
-- [ ] **Dev** Install the signed release on a phone and play it. It is smaller and optimised, so it needs its own test. In the emulator it works: hunt, pause, switching apps, saved settings after a restart, and SEND in the feedback form opens the mail app. On the phone it can't replace the test version without deleting its progress
+- [x] **Dev** Build the signed app bundle (`.aab`), the format Google Play takes: `releases/WilyWilds-2.1.0.aab`. Version 2.2.0 still needs one, with the real ad IDs
+- [x] **Dev** Install the signed release on a phone and play it. Done with 2.2.0 on the Galaxy S24 FE (2026-12-24): no crashes, and test ads open and close. It is smaller and optimised, so it needs its own test. In the emulator it works: hunt, pause, switching apps, saved settings after a restart, and SEND in the feedback form opens the mail app. It can't replace the test version, or the other way round, without deleting the progress
 - [x] **Dev** Make sure it is **not** the test version with every level open
-- [x] **Dev** Remove the internet permission. The game runs without it *(optional)*
+- [x] **Dev** Internet permission: back since 2.2.0, only for ads. The game still runs without internet *(optional)*
+- [ ] **You** Open an [AdMob account][admob], add the game, and create two ad units: one interstitial, one rewarded
+- [ ] **You** In AdMob, set the game as made for children, and limit ads to the rating G
+- [ ] **Dev** Put the real IDs in `src/game/ads.ts` and `android/gradle.properties`, and build again. Without them the release shows test ads
 
 ## 5. Privacy policy
 
@@ -122,11 +127,11 @@ One account covers all your games. If you open it for Arrow Escape first, this s
 
 ## 8. Forms in Play Console
 
-Suggested answers for version 1.0.0. Check them again if you add ads, purchases or online features.
+Suggested answers for version 2.2.0. Check them again if you add purchases or online features.
 
 - [ ] **You** Privacy policy: enter the link
-- [ ] **You** Data safety: no data collected, no data shared
-- [ ] **You** Ads: no
+- [ ] **You** Data safety: the ad library collects and shares data, so "no data collected" is no longer true. Answer from [Google's own list][addata]: IP address (approximate location), app interactions, diagnostics, and device or other IDs, for advertising, analytics and fraud prevention, encrypted on the way. The advertising ID is switched off
+- [ ] **You** Ads: yes
 - [ ] **You** App access: everything works without signing in
 - [ ] **You** Content rating: answer truthfully that you fire sleep darts at cartoon animals. No blood, death, gambling or chat
 - [ ] **You** Target audience: as decided in stage 1
@@ -218,6 +223,9 @@ Allow **at least 3 to 4 weeks** from the start of the closed test.
 
 [audience]: https://support.google.com/googleplay/android-developer/answer/9867159?hl=en
 [families]: https://support.google.com/googleplay/android-developer/answer/9893335?hl=en
+[certified]: https://support.google.com/googleplay/android-developer/answer/12955712?hl=en
+[admob]: https://admob.google.com
+[addata]: https://developers.google.com/admob/android/privacy/play-data-disclosure
 [target]: https://support.google.com/googleplay/android-developer/answer/11926878?hl=en
 [policy]: https://github.com/mvamsianil/Wily-Wilds/blob/main/docs/privacy-policy.md
 [tmindia]: https://tmrsearch.ipindia.gov.in/tmrpublicsearch/

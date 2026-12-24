@@ -1,8 +1,8 @@
 # Wily Wilds: how to make it better than other shooting games
 
-**Game version:** 2.1.0 · **Last updated:** 2026-12-24 · **First written for:** version 1.0.1
+**Game version:** 2.2.0 · **Last updated:** 2026-12-24 · **First written for:** version 1.0.1
 
-## Where we stand in 2.1.0
+## Where we stand in 2.2.0
 
 | | Done | Still open |
 |---|---|---|
@@ -32,7 +32,7 @@
 | **theHunter: Call of the Wild** | [Animals with places to eat, drink and sleep][hunter] | Players [explain its hidden rules to each other][pressure] | Our idea in simple form. Keep the rules visible |
 | **Angry Birds** | Stars worth replaying for. Rovio spends [more time tuning ratings than building the level][birds] | | Tune the stars per level, not with one rule for all |
 
-**Where we are already ahead:** a creature with needs and a memory, no blood, no ads, no waiting, works offline, and 120 different characters.
+**Where we are already ahead:** a creature with needs and a memory, no blood, nothing to buy, no waiting, works offline, and 120 different characters.
 
 **Where we are behind:** variety between levels, reasons to replay, feedback after a hunt, and anything to work towards besides stars.
 
@@ -152,7 +152,7 @@ The same simulated hunter played all 120 levels again on 2026-12-24, 200 hunts f
 ## 5. What I would leave out
 
 - **Energy, waiting times and paid boosts.** A reviewer of Deer Hunter Reloaded faulted exactly this
-- **Loot boxes and ads.** Ads bring [extra rules][families] if children are part of the audience, and today we can say "no ads, no data collected"
+- **Loot boxes.** Ads were on this list too, until 2.2.0. They bring [extra rules][families] because children play, so ours are child-safe and never personalized
 - **Realistic guns or blood.** The gentle style is one of our strengths
 - **Online play and accounts.** Large effort, and it ends the simple privacy story
 - **More places for now.** 15 is plenty. Making them play differently is worth more
@@ -183,7 +183,7 @@ Built outside this order, from your own ideas: treasure, flying help, upgrades, 
 | # | Question | Why it matters |
 |---|---|---|
 | 6 | **Should catching a creature again pay a small reward,** such as 10% of the score? | All blasters and upgrades cost 303,000 points together, and since 2.0.0 a level closes at three stars, so points are harder to collect |
-| 7 | **Free at launch, with points for sale later?** | A free app can't become paid later, but it can sell points. That changes the privacy policy and the store forms |
+| 7 | **Free at launch, with points for sale later?** | ✅ Free, with ads and nothing to buy. Decided for 2.2.0 |
 | 8 | **Should the feedback mail include the age group?** | It stays on the phone, so today you can't see who plays |
 
 ### Decisions
@@ -208,7 +208,9 @@ Built outside this order, from your own ideas: treasure, flying help, upgrades, 
 | 2026-12-24 | New: privacy policy | Built in 2.0.0, in the settings. Google also needs the same text on a public web page |
 | 2026-12-24 | New: progress for each mode | Built in 2.0.0. Three stars finish a level in that mode |
 | 2026-12-24 | Name and app ID | Final: **Wily Wilds**, `com.wilywilds.game` |
-| 2026-12-24 | New: buy points with real money | **Later.** Needs Google Play's payment system, and a check of the Families rules, the privacy policy and the store forms. The game could no longer say "no purchases" |
+| 2026-12-24 | New: buy points with real money | **Later.** Needs Google Play's payment system, and a check of the Families rules, the privacy policy and the store forms. The game could no longer say "no purchases". **Dropped the same day:** nothing is for sale |
+| 2026-12-24 | New: ads | Built in 2.2.0: one after every third hunt and after each finished place, never during a hunt. Child-safe, not personalized, none without internet |
+| 2026-12-24 | New: help from an ad | Built in 2.2.0: 15 seconds or 3 darts, once per hunt. The star for it is lost |
 
 ---
 

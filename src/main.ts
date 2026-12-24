@@ -1,6 +1,7 @@
 import '@fontsource/lilita-one/latin.css';
 import '@fontsource/nunito/latin-800.css';
 import Phaser from 'phaser';
+import { pretendAds } from './game/ads';
 import { connect } from './game/native';
 import { load } from './game/store';
 import { clamp, VIEW_H } from './game/world';
@@ -37,6 +38,6 @@ async function start() {
       game.events.emit('relayout');
     }, 200);
   });
-  if (import.meta.env.DEV) Object.assign(window, { game });
+  if (import.meta.env.DEV) Object.assign(window, { game, pretendAds });
 }
 void start();

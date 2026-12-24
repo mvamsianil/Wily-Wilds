@@ -79,6 +79,14 @@ export const sfx = {
   slurp: (pan = 0) => [0, 0.16, 0.32].forEach((d) => tone(330, 760, 0.1, 0.18, 'sine', d, pan)),
   munch: (pan = 0) => [0, 0.17, 0.34].forEach((d) => hiss(900, 0.08, 0.32, 1.5, d, pan)),
   clink: (pan = 0) => [1900, 2850].forEach((f) => tone(f, f * 0.96, 0.22, 0.12, 'sine', 0, pan)),
+  /** Making fun of a miss */
+  laugh: (pan = 0) => [0, 0.13, 0.26, 0.39, 0.52].forEach((d, i) => tone(880 - i * 45, 640 - i * 35, 0.1, 0.2, 'triangle', d, pan)),
+  tongue: (pan = 0) => [0, 0.07, 0.14, 0.21, 0.28, 0.35].forEach((d) => tone(170, 120, 0.06, 0.12, 'sawtooth', d, pan)),
+  wave: (pan = 0) => {
+    tone(620, 830, 0.16, 0.2, 'sine', 0, pan);
+    tone(830, 620, 0.26, 0.2, 'sine', 0.2, pan);
+  },
+  grab: (pan = 0) => [660, 990].forEach((f, i) => tone(f, f * 1.05, 0.12, 0.18, 'triangle', i * 0.08, pan)),
   toss: () => hiss(900, 0.22, 0.2, 0.6),
   horn: (pan = 0) => [392, 494].forEach((f) => tone(f, f, 0.45, 0.07, 'sawtooth', 0, pan)),
   motor: (pan = 0) => tone(70, 95, 1.1, 0.12, 'sawtooth', 0, pan),

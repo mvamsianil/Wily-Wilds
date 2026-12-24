@@ -6,14 +6,21 @@ import { clamp, scaleAt, type Rng } from './world';
  * It hears darts, remembers which hiding places were shot at, and runs between cover.
  * What gives it away is its body: running tires it, and thirst and hunger grow until it must come out.
  */
-export type State = 'hide' | 'peek' | 'move' | 'drink' | 'eat' | 'pant' | 'caught';
-export type SpotKind = 'cover' | 'water' | 'food' | 'lure';
+export type State = 'hide' | 'peek' | 'move' | 'drink' | 'eat' | 'pant' | 'tease' | 'grab' | 'caught';
+export type SpotKind = 'cover' | 'water' | 'food' | 'lure' | 'treasure';
+/** How it makes fun of a hunter who fired at a peeking creature. */
+export type Tease = 'laugh' | 'tongue' | 'wave';
+const TEASES: Tease[] = ['laugh', 'tongue', 'wave'];
+/** However much it carries, it never gets slower than this. */
+const MAX_LOAD = 0.3;
 
 export interface Spot {
   id: number;
   kind: SpotKind;
   x: number;
   y: number;
+  /** Treasure only: how much it slows the creature that carries it. 0.1 = 10%. */
+  weight?: number;
 }
 
 export interface Traits {
@@ -30,7 +37,7 @@ export interface Traits {
   hits: number;
 }
 
-export type BrainEvent = 'bolt' | 'arrive' | 'exhausted' | 'recovered' | 'dodge' | 'peek' | 'lureEaten' | 'caught';
+export type BrainEvent = 'bolt' | 'arrive' | 'exhausted' | 'recovered' | 'dodge' | 'peek' | 'lureEaten' | 'tease' | 'grab' | 'caught';
 
 const HOP_TIME = 0.5;
 
@@ -50,6 +57,12 @@ export class Brain {
   /** Which side it leans out of when peeking. */
   peekSide: 1 | -1 = 1;
   hop = 0;
+  /** The way it teases right now, or did last. */
+  tease: Tease | null = null;
+  /** Treasure it has picked up, oldest first. */
+  readonly carried: Spot[] = [];
+  /** Time until it pops up to tease, or below zero if it won't. */
+  private teaseIn = -1;
   private timer = 2;
   /** Delay before a scare turns into running. This is the player's window for a second dart. */
   private react = -1;
@@ -81,6 +94,10 @@ export class Brain {
   /** Protected at water and food (lures too): it stands wide open there, so catching it would be too easy. */
   get safe() {
     return this.state === 'drink' || this.state === 'eat';
+  }
+  /** How much its treasure slows it down. */
+  get load() {
+    return Math.min(MAX_LOAD, this.carried.reduce((a, s) => a + (s.weight ?? 0), 0));
   }
   get hidden() {
     return this.state === 'hide';
@@ -133,7 +150,22 @@ export class Brain {
     switch (this.state) {
       case 'hide':
         this.recover(dt);
+        if (this.teaseIn >= 0 && this.react < 0) {
+          this.teaseIn -= dt;
+          if (this.teaseIn < 0) this.startTease();
+          break;
+        }
         if (this.timer <= 0 && this.react < 0) this.decide();
+        break;
+      case 'tease':
+        this.recover(dt * 0.5);
+        if (this.timer <= 0) this.hide(0.4 + this.rng() * 1.6);
+        break;
+      case 'grab':
+        if (this.timer <= 0) {
+          this.take(this.spot!);
+          this.leaveOpen();
+        }
         break;
       case 'peek':
         this.recover(dt * 0.5);
@@ -194,10 +226,13 @@ export class Brain {
 
   /** It sees the dart coming while it peeks: it ducks, and the dart is wasted. */
   duck(): boolean {
-    if (this.state !== 'peek') return false;
+    if (this.state !== 'peek' && this.state !== 'tease') return false;
+    // It teases once for each peek, so a second dart is not laughed at again.
+    const tease = this.state === 'peek';
     this.alert = clamp(this.alert + 0.3);
     if (this.spot) this.danger.set(this.spot.id, this.dangerOf(this.spot) + 0.7);
     this.hide(0.4 + this.rng() * 2.2);
+    this.teaseIn = tease ? 0.4 : -1;
     return true;
   }
 
@@ -229,6 +264,22 @@ export class Brain {
     this.spots.push(s);
   }
 
+  private startTease() {
+    const other = TEASES.filter((t) => t !== this.tease);
+    this.tease = other[Math.floor(this.rng() * other.length)];
+    this.state = 'tease';
+    this.timer = 1.3;
+    this.events.push('tease');
+  }
+
+  private take(s: Spot) {
+    const i = this.spots.indexOf(s);
+    if (i < 0) return;
+    this.spots.splice(i, 1);
+    this.carried.push(s);
+    this.events.push('grab');
+  }
+
   private startle() {
     if (this.react < 0) this.react = 0.42 - 0.24 * this.traits.smart;
   }
@@ -253,6 +304,8 @@ export class Brain {
   private decide() {
     const need = this.pickNeed();
     if (need) return this.goTo(need, this.alert > 0.45);
+    const loot = this.alert < 0.4 && this.nearestTreasure();
+    if (loot && this.rng() < 0.4) return this.goTo(loot, false);
     const here = this.spot && this.spot.kind === 'cover' ? this.dangerOf(this.spot) : 1;
     // Curious when calm: looks around before it moves on.
     if (here < 0.5 && this.rng() < 0.62) {
@@ -266,11 +319,16 @@ export class Brain {
     this.goTo(this.pickCover(false), this.alert > 0.35 || this.rng() < 0.35);
   }
 
+  private nearestTreasure(): Spot | null {
+    const list = this.spots.filter((s) => s.kind === 'treasure');
+    return list.sort((a, b) => Math.abs(a.x - this.x) - Math.abs(b.x - this.x))[0] ?? null;
+  }
+
   private pickNeed(): Spot | null {
     let best: Spot | null = null;
     let bestScore = 0;
     for (const s of this.spots) {
-      if (s.kind === 'cover') continue;
+      if (s.kind === 'cover' || s.kind === 'treasure') continue;
       const want = s.kind === 'water' ? this.thirst : this.hunger + (s.kind === 'lure' ? 0.3 : 0);
       const dist = Math.abs(s.x - this.x) / 3600;
       // Fear holds it back until the need is desperate.
@@ -302,6 +360,7 @@ export class Brain {
   private goTo(s: Spot, run: boolean) {
     this.target = s;
     this.spot = null;
+    this.teaseIn = -1;
     this.state = 'move';
     this.running = run;
     this.react = -1;
@@ -348,7 +407,7 @@ export class Brain {
       return;
     }
     // Sleepy creatures stumble along more slowly.
-    const pace = (this.running ? 690 * t.speed : 270) * (1 - 0.35 * this.sleep) * scaleAt(this.y);
+    const pace = (this.running ? 690 * t.speed : 270) * (1 - 0.35 * this.sleep) * (1 - this.load) * scaleAt(this.y);
     this.stamina = clamp(this.stamina - (dt * (this.running ? 0.17 : 0.03)) / t.stamina);
     const dx = s.x - this.x;
     const dy = s.y - this.y;
@@ -366,7 +425,10 @@ export class Brain {
     this.events.push('arrive');
     if (s.kind === 'cover') this.hide(1.1 + this.alert * 2 + this.rng() * 1.2);
     else if (!this.spots.includes(s)) this.goTo(this.pickCover(false), false);
-    else {
+    else if (s.kind === 'treasure') {
+      this.state = 'grab';
+      this.timer = 0.8;
+    } else {
       this.state = s.kind === 'water' ? 'drink' : 'eat';
       this.timer = s.kind === 'lure' ? 3.4 : 6;
     }

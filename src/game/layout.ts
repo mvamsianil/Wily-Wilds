@@ -74,6 +74,31 @@ for (const p of PLACES) {
   if (p.mover) MOVERS[p.id] = p.mover;
 }
 
+/** Things lying about that the creature can't resist. Whatever it carries slows it down a little. */
+export const TREASURES = [
+  { key: 't-vase', name: 'vase', weight: 0.12 },
+  { key: 't-flower', name: 'flower', weight: 0.06 },
+  { key: 't-book', name: 'book', weight: 0.08 },
+  { key: 't-ball', name: 'ball', weight: 0.06 },
+  { key: 't-teapot', name: 'teapot', weight: 0.1 },
+  { key: 't-gem', name: 'gem', weight: 0.08 },
+  { key: 't-drum', name: 'drum', weight: 0.12 },
+  { key: 't-lamp', name: 'lamp', weight: 0.1 },
+];
+export interface Treasure extends Spot {
+  key: string;
+  name: string;
+}
+/** One to three per level, more in later levels, always different ones. They lie at the front, in plain sight. */
+export function treasures(level: Level): Treasure[] {
+  const rng = seeded(5000 + level.index * 131);
+  const shuffled = <T,>(list: T[]) => list.map((v) => [rng(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+  const step = (WORLD_W - 360) / 8;
+  const gaps = shuffled([0, 1, 2, 3, 4, 5, 6, 7]);
+  const items = shuffled(TREASURES);
+  return Array.from({ length: [1, 1, 2, 2, 2, 3, 3, 3][level.index % 8] }, (_, i) => ({ id: 50 + i, kind: 'treasure', x: 180 + (gaps[i] + 0.5) * step, y: LANES[2] + 10, ...items[i] }));
+}
+
 /** Same level number, same scene. Water and food always stand in the open, between hiding places. */
 export function layout(level: Level): Placed[] {
   const rng = seeded(1000 + level.index * 77);

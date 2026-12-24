@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Brain, type Spot, type Traits } from '../src/game/brain';
 import { LEVELS, PER, SPECIES, starsFor, THEMES } from '../src/game/data';
-import { COVERS, layout } from '../src/game/layout';
+import { COVERS, layout, treasures } from '../src/game/layout';
 import { seeded } from '../src/game/world';
 
 const DT = 1 / 60;
@@ -117,6 +117,53 @@ describe('creature brain', () => {
     }
   });
 
+  it('teases in one way after a miss at a peek, and all three ways turn up', () => {
+    const seen = new Set<string>();
+    for (let s = 1; s <= 40; s++) {
+      const b = make(s);
+      let last = '';
+      for (let k = 0; k < 3; k++) {
+        b.drain();
+        Object.assign(b, { state: 'peek', react: -1 });
+        b.duck();
+        run(b, 0.6);
+        expect(b.state).toBe('tease');
+        expect(b.drain().filter((e) => e === 'tease')).toHaveLength(1);
+        expect(b.tease).not.toBe(last);
+        seen.add((last = b.tease!));
+      }
+      // A dart fired while it teases is wasted too, and doesn't start another tease.
+      expect(b.duck()).toBe(true);
+      run(b, 0.6);
+      expect(b.drain()).not.toContain('tease');
+    }
+    expect([...seen].sort()).toEqual(['laugh', 'tongue', 'wave']);
+  });
+
+  it('collects treasure and gets slower, but never by more than 30%', () => {
+    const speed = (b: Brain) => {
+      const s = b.spots.find((x) => x.kind === 'cover' && Math.abs(x.x - b.x) > 900)!;
+      Object.assign(b, { state: 'move', target: s, spot: null, running: true, stamina: 1, sleep: 0, whim: 9, react: -1 });
+      const x = b.x;
+      const y = b.y;
+      b.update(DT);
+      return Math.hypot(b.x - x, b.y - y);
+    };
+    const b = make(7);
+    for (let i = 0; i < 3; i++) b.addLure({ id: 50 + i, kind: 'treasure', x: b.x + 150 * (i + 1), y: b.y, weight: 0.12 });
+    const [x, y] = [b.x, b.y];
+    const light = speed(b);
+    for (let i = 0; i < 400 && b.carried.length < 3; i++) {
+      Object.assign(b, { thirst: 0, hunger: 0, alert: 0 });
+      run(b, 0.5);
+    }
+    expect(b.carried).toHaveLength(3);
+    expect(b.spots.some((s) => s.kind === 'treasure')).toBe(false);
+    expect(b.load).toBe(0.3);
+    Object.assign(b, { x, y });
+    expect(speed(b) / light).toBeCloseTo(0.7, 1);
+  });
+
   it('does not always go where it set out to go', () => {
     let changed = 0;
     for (let s = 1; s <= 60; s++) {
@@ -156,6 +203,16 @@ describe('levels', () => {
       expect(layout(l)).toEqual(p);
     }
   });
+  it('have one to three different treasures, always the same for a level', () => {
+    for (const l of LEVELS) {
+      const t = treasures(l);
+      expect(t.length).toBeGreaterThanOrEqual(1);
+      expect(t.length).toBeLessThanOrEqual(3);
+      expect(new Set(t.map((x) => x.key)).size).toBe(t.length);
+      expect(new Set(t.map((x) => x.x)).size).toBe(t.length);
+      expect(treasures(l)).toEqual(t);
+    }
+  });
   it('only use cover big enough to hide in', () => {
     for (const d of Object.values(COVERS).flat()) {
       expect(d.w).toBeGreaterThanOrEqual(200);
@@ -190,7 +247,7 @@ describe('balance', () => {
   const DT = 1 / 30;
   const play = (level: (typeof LEVELS)[number], seed: number, skill: number) => {
     const rng = seeded(seed);
-    const b = new Brain(level.species.traits, layout(level).map(({ id, kind, x, y }) => ({ id, kind, x, y })), seeded(seed + 9999));
+    const b = new Brain(level.species.traits, [...layout(level).map(({ id, kind, x, y }) => ({ id, kind, x, y })), ...treasures(level)], seeded(seed + 9999));
     let darts = level.darts;
     let wait = 1;
     for (let time = 0; time < level.time; time += DT) {

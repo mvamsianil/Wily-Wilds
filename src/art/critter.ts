@@ -2,8 +2,8 @@ import type { Species } from '../game/data';
 import { alpha, ball, blob, box, curve, darker, ell, leaf, lighter, line, mix, poly, TAU, vgrad, hgrad, type Ctx } from './paint';
 
 /** Creatures are drawn as separate parts, so they can run, crouch and breathe. All sizes are at double resolution. */
-export type Mood = 'calm' | 'alert' | 'tired' | 'sleep';
-export const MOODS: Mood[] = ['calm', 'alert', 'tired', 'sleep'];
+export type Mood = 'calm' | 'alert' | 'tired' | 'sleep' | 'laugh' | 'tongue';
+export const MOODS: Mood[] = ['calm', 'alert', 'tired', 'sleep', 'laugh', 'tongue'];
 export const PART = {
   head: { w: 360, h: 380, ox: 180, oy: 240 },
   body: { w: 260, h: 220, ox: 130, oy: 110 },
@@ -166,19 +166,24 @@ export function paintHead(c: Ctx, s: Species, mood: Mood) {
 
   const ex = [x - 20, x + 64];
   const ey = y - 6;
-  if (mood === 'sleep') {
-    for (const e of ex) {
+  // Laughing closes both eyes, sticking out the tongue comes with a wink.
+  const shut = mood === 'sleep' || mood === 'laugh' ? ex : mood === 'tongue' ? [ex[0]] : [];
+  const open = ex.filter((e) => !shut.includes(e));
+  {
+    for (const e of shut) {
       c.beginPath();
-      c.arc(e, ey - 6, 21, 0.15 * Math.PI, 0.85 * Math.PI);
+      if (mood === 'sleep') c.arc(e, ey - 6, 21, 0.15 * Math.PI, 0.85 * Math.PI);
+      else c.arc(e, ey + 12, 22, 1.12 * Math.PI, 1.88 * Math.PI);
       c.strokeStyle = s.mark === 'mask' ? '#ffffff' : o;
       c.lineWidth = 9;
       c.lineCap = 'round';
       c.stroke();
     }
-  } else {
+  }
+  if (open.length) {
     const big = mood === 'alert' ? 1.14 : 1;
-    ex.forEach((e, i) => {
-      const w = (i ? 24 : 27) * big;
+    open.forEach((e) => {
+      const w = (e === ex[1] ? 24 : 27) * big;
       const h = 33 * big;
       ell(c, e, ey, w, h, '#ffffff', o, 6);
       const p = mood === 'alert' ? 0.5 : 0.76;
@@ -214,6 +219,13 @@ export function paintHead(c: Ctx, s: Species, mood: Mood) {
   else if (mood === 'tired') {
     ell(c, nx, my + 7, 19, 13, '#6b1e35', o, 5);
     box(c, nx - 9, my + 6, 20, 25, 10, '#ff7d92', o, 4);
+  } else if (mood === 'laugh') {
+    blob(c, [[nx - 36, my - 2], [nx, my + 3], [nx + 36, my - 2], [nx + 24, my + 32], [nx, my + 40], [nx - 24, my + 32]], '#6b1e35', o, 6);
+    ell(c, nx, my + 27, 15, 8, '#ff7d92');
+  } else if (mood === 'tongue') {
+    curve(c, nx - 32, my, nx, my + 16, nx + 32, my, o, 6);
+    box(c, nx - 13, my + 7, 28, 38, [4, 4, 14, 14], '#ff7d92', o, 5);
+    line(c, [[nx + 1, my + 13], [nx + 1, my + 30]], '#d9506a', 4);
   } else {
     curve(c, nx, my - 4, nx - 4, my + 13, nx - 25, my + 7, o, 6);
     curve(c, nx, my - 4, nx + 4, my + 13, nx + 25, my + 7, o, 6);

@@ -6,6 +6,7 @@ import { BACKDROPS, FAR, MID } from './backdrops';
 import { MOODS, PART, paintArm, paintBody, paintHead, paintLeg, paintTail } from './critter';
 import { ball, blob, box, darker, ell, fs, glow, leaf, lighter, line, poly, TAU, vgrad, type Ctx } from './paint';
 import { PROPS } from './props';
+import { treasureTextures } from './treasure';
 
 export function make(scene: Scene, key: string, w: number, h: number, paint: (c: Ctx) => void) {
   if (scene.textures.exists(key)) return;
@@ -126,6 +127,7 @@ export function uiTextures(scene: Scene) {
     blob(c, [[36, 48], [55, 8], [76, 46], [66, 56], [56, 46], [46, 58]], '#fff4e2');
     ell(c, 55, 14, 11, 11, '#f0483e', '#8f1f24', 4);
   });
+  treasureTextures(scene);
   make(scene, 'bubble', 360, 360, (c) => {
     const g = c.createRadialGradient(140, 120, 20, 180, 180, 176);
     g.addColorStop(0, 'rgba(255,255,255,.22)');

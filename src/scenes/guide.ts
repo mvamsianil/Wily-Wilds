@@ -87,6 +87,20 @@ export class Guide extends Phaser.Scene {
         ],
       },
       {
+        name: 'KNOW ITS TRICKS',
+        cards: [
+          { head: 'It ducks', text: 'Never fire while it peeks out. It ducks, and then it makes fun of you.', draw: (x, y) => {
+            this.critter('raccoon', 'tongue', x, y + 96, 0.5);
+            this.pic('bush', x, y + 92, 0.6);
+          } },
+          { head: 'Be patient', text: 'Hold your fire while it runs. Shoot when it walks or catches its breath.', draw: (x, y) => void this.critter('hare', 'pant', x, y + 118) },
+          { head: 'Treasure', text: 'It likes to pick things up. Everything it carries slows it down.', draw: (x, y) => {
+            this.critter('fox', 'walk', x + 40, y + 118).carry('t-vase');
+            this.pic('t-flower', x - 145, y + 80, 0.9);
+          } },
+        ],
+      },
+      {
         name: 'STARS AND TROPHIES',
         cards: [
           { head: 'Three stars', text: 'One for the catch, one for having half your darts left, one for half the time.', draw: (x, y) => {

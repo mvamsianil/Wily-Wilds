@@ -1,6 +1,6 @@
 # Wily Wilds (working title)
 
-**Version:** v1.0.1
+**Version:** v1.1.0
 
 A 2D hunting game for Android, and later iOS. A clever creature hides behind trees, cars or cookie jars.
 It hears your darts, remembers where you shot and runs for new cover. It also gets tired, thirsty and hungry,
@@ -27,6 +27,8 @@ Nobody gets hurt: you fire sleep darts at cartoon creatures, and a caught creatu
 - It is protected while it drinks or eats, lures too: darts bounce off.
 - It slowly shakes the sleep off, so follow up a hit.
 - Never fire while it peeks out: it ducks and the dart is wasted.
+- Fire at it while it peeks and it laughs, sticks out its tongue or waves at you.
+- It picks up treasure such as a vase or a flower. Everything it carries slows it down, by 30% at most.
 - It gives no sign when it moves, and may turn back halfway. Watch the gaps between hiding places.
 - Stars: one for the catch, one for having half your darts left, one for half the time.
 

@@ -4,7 +4,7 @@ import { PAD, themeTextures } from '../art/textures';
 import { ambience, sfx } from '../game/audio';
 import { Brain, type Spot } from '../game/brain';
 import { LEVELS, pointsFor, starsFor, themeOf, type Level } from '../game/data';
-import { layout, MOVERS, type Placed } from '../game/layout';
+import { layout, MOVERS, treasures, type Placed, type Treasure } from '../game/layout';
 import { buzz } from '../game/native';
 import { once, record } from '../game/store';
 import { clamp, HORIZON, LANES, scaleAt, seeded, VIEW_H, WORLD_W } from '../game/world';
@@ -45,6 +45,7 @@ export class Hunt extends Phaser.Scene {
   private pan = { id: -1, startX: 0, startY: 0, lastX: 0, dragging: false, v: 0 };
   private bonus = 0;
   private streak = 0;
+  private loot = new Map<number, { t: Treasure; img: Phaser.GameObjects.Image }>();
   private lureId = 100;
   private lureImgs = new Map<number, Phaser.GameObjects.Image>();
 
@@ -94,7 +95,14 @@ export class Hunt extends Phaser.Scene {
       return { p, img };
     });
 
-    this.brain = new Brain(species.traits, this.props.map(({ p }) => ({ id: p.id, kind: p.kind, x: p.x, y: p.y })), seeded(Date.now()));
+    this.loot.clear();
+    for (const t of treasures(this.level)) {
+      const s = scaleAt(t.y);
+      this.add.image(t.x, t.y - 2, 'shadow').setDisplaySize(90 * s, 26 * s).setDepth(3).setName(`shadow${t.id}`);
+      this.loot.set(t.id, { t, img: this.add.image(t.x, t.y, t.key).setOrigin(0.5, 0.9).setScale(s * 0.95).setDepth(t.y) });
+    }
+    const spots: Spot[] = [...this.props.map(({ p }) => ({ id: p.id, kind: p.kind, x: p.x, y: p.y })), ...treasures(this.level)];
+    this.brain = new Brain(species.traits, spots, seeded(Date.now()));
     this.shadow = this.add.image(0, 0, 'shadow').setDepth(4);
     this.critter = new Critter(this, this.brain.x, this.brain.y, species.id);
     this.shield = this.add.image(0, 0, 'bubble').setTint(0x8fe9ff).setAlpha(0).setVisible(false);
@@ -315,6 +323,17 @@ export class Hunt extends Phaser.Scene {
       if (e === 'dodge') this.pop(b.x, b.y - 260, 'Dodged!', '#8fe9ff', 44);
       else if (e === 'exhausted') {
         this.hint('weak', 'It is exhausted! Darts count for much more while it catches its breath.');
+      } else if (e === 'tease') {
+        sfx[b.tease!](this.panOf(b.x));
+        this.hint('tease', 'It ducks when you fire while it peeks. Wait until it comes out.');
+      } else if (e === 'grab') {
+        const got = this.loot.get(b.carried[b.carried.length - 1].id)!;
+        got.img.destroy();
+        this.children.getByName(`shadow${got.t.id}`)?.destroy();
+        this.critter.carry(got.t.key);
+        sfx.grab(this.panOf(b.x));
+        this.pop(b.x, b.y - 260, `Got the ${got.t.name}!`, '#8fe9ff', 44);
+        this.hint('loot', 'It picked something up. The more it carries, the slower it gets.');
       } else if (e === 'lureEaten') {
         for (const [id, img] of this.lureImgs)
           if (!b.spots.some((s) => s.id === id)) {
@@ -339,9 +358,11 @@ export class Hunt extends Phaser.Scene {
     if (b.state === 'hide') pose = 'crouch';
     else if (b.state === 'move') pose = b.running ? 'run' : 'walk';
     else if (b.state === 'pant') pose = 'pant';
-    else if (b.state === 'drink' || b.state === 'eat') pose = 'dip';
-    if (b.state === 'peek' && q) {
-      if (q.p.def.peek === 'top') oy = -(q.p.def.h - 88) * s;
+    else if (b.state === 'drink' || b.state === 'eat' || b.state === 'grab') pose = 'dip';
+    else if (b.state === 'tease') pose = b.tease!;
+    if ((b.state === 'peek' || b.state === 'tease') && q) {
+      // It comes up a bit further to tease, so that a waving arm can be seen.
+      if (q.p.def.peek === 'top') oy = -(q.p.def.h - (b.state === 'tease' ? 52 : 88)) * s;
       else ox = b.peekSide * (q.p.def.key === 'tree' ? 128 : q.p.def.w / 2 + 22) * s;
     } else if (b.state === 'drink' || b.state === 'eat') {
       const [a, z] = q?.p.def.stand ?? [-70, -4];
@@ -357,7 +378,7 @@ export class Hunt extends Phaser.Scene {
     c.animate(pose, dt, 1 - b.sleep * 0.3);
     const crouch = pose === 'crouch' ? 0.84 : 1;
     c.setPosition(b.x + this.lean.x, b.y + this.lean.y - jump * s).setScale(S * s * b.dir * crouch, S * s * crouch).setDepth(b.y - 6);
-    this.shadow.setPosition(c.x, b.y + (b.weak || b.safe ? this.lean.y : 0)).setDisplaySize(170 * s, 46 * s).setVisible(b.state !== 'hide' && b.state !== 'peek');
+    this.shadow.setPosition(c.x, b.y + (b.weak || b.safe ? this.lean.y : 0)).setDisplaySize(170 * s, 46 * s).setVisible(!['hide', 'peek', 'tease'].includes(b.state));
     // A water bubble shows that darts won't work now.
     this.shield.alpha = clamp(this.shield.alpha + (b.safe ? dt : -dt) * 5);
     this.shield.setVisible(this.shield.alpha > 0).setPosition(c.x + 14 * s * b.dir, c.y - 88 * s).setDepth(c.depth + 0.5);

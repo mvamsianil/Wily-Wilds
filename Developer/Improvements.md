@@ -1,0 +1,150 @@
+# Wily Wilds: how to make it better than other shooting games
+
+**Game version:** 1.0.1 · **Written:** 2026-12-24 · **Status:** findings and ideas to discuss, nothing is decided or built
+
+## In short
+
+1. **What makes us different is the creature.** It hides, remembers, tires and gets thirsty. Most shooting games test aim. Ours tests patience and reading an animal. Build on that instead of adding more weapons.
+2. **The game doesn't teach its own secret.** In our simulation, a hunter who never shoots at a running creature wins almost every hunt. One who does loses most of the later ones. Nothing in the game says so.
+3. **120 levels play too much alike.** The pictures and numbers change, but the rules hardly do. Reviewers fault other games in this genre for the same thing.
+4. **Do first:** fix the result screen, teach patience, then give each hunt its own goal.
+
+---
+
+## 1. How we compare
+
+| Game | What it does well | What reviewers fault | What we can learn |
+|---|---|---|---|
+| **Duck Hunt** | Understood in seconds. The laughing dog makes a miss memorable | [Repetitive, same background all the way][duck] | Give the creature a personality when you miss |
+| **Deer Hunter** (mobile) | Short missions, lots of them | [Pressure to pay, even for energy to replay a level][deerreload] | Never make the player wait or pay to play |
+| **Hitman: Sniper** | One map stays interesting because [the goals keep changing][hitgood] | [The same place and people get old][hitbad] | Goals per hunt add replay without new art |
+| **New Pokémon Snap** | [Collecting what each creature does, from common to rare][snap] | [Repeated trips through the same places][snapbad] | Collect what a creature *does*, not only that you caught it |
+| **theHunter: Call of the Wild** | [Animals with places to eat, drink and sleep][hunter] | Players [explain its hidden rules to each other][pressure] | Our idea in simple form. Keep the rules visible |
+| **Angry Birds** | Stars worth replaying for. Rovio spends [more time tuning ratings than building the level][birds] | | Tune the stars per level, not with one rule for all |
+
+**Where we are already ahead:** a creature with needs and a memory, no blood, no ads, no waiting, works offline, and 120 different characters.
+
+**Where we are behind:** variety between levels, reasons to replay, feedback after a hunt, and anything to work towards besides stars.
+
+## 2. What we measured
+
+A simulated hunter played all 120 levels, 200 times each, in two styles. Both have the same aim. The patient one also throws pebbles more often, which explains part of the difference. Results are averages over the 15 places.
+
+| Level in a place | Shoots at anything: catches | Never shoots a runner: catches | Never shoots a runner: 3 stars |
+|---|---|---|---|
+| 1 | 71% | 99.8% | 51% |
+| 3 | 51% | 99.7% | 37% |
+| 5 | 36% | 99% | 28% |
+| 7 | 19% | 97% | 17% |
+| 8 (legendary) | 20% | 96% | 18% |
+
+**What this tells us**
+
+- **Patience matters more than aim.** The later levels feel very hard mainly if you shoot while it runs.
+- **Too much patience fails too.** Waiting only for the moments when it is out of breath caught just 19% of legendaries, because time ran out. Shooting while it *walks* is the key.
+- **3 stars get rare at the end.** Lowering the limit from 50% to 40% of darts and time raises level 8 from 18% to 42%.
+- **For a careful player the catch itself may be too safe**, so the challenge has to come from goals and new behaviour.
+
+> **Limits:** the simulated hunter always knows what the creature is doing and never has to search for it, so real players will do worse. Trust the comparison, not the exact numbers. Real testers should confirm it.
+
+## 3. Problems found in the game today
+
+| # | Problem | Where |
+|---|---|---|
+| P1 | **The result screen can credit the wrong star.** Stars light up from left to right by number, above the words "Caught · Half the darts left · Half the time left". If you were quick but used many darts, the *darts* star lights up | `src/scenes/hud.ts`, `result()` |
+| P2 | **No retry after a catch.** You get NEXT and MAP, so going for 3 stars takes a detour through the map | `src/scenes/hud.ts`, `result()` |
+| P3 | **Losing teaches little.** You see the reason and the creature's note, not what went wrong | `src/scenes/hud.ts`, `result()` |
+| P4 | **Nothing says "don't shoot while it runs".** The guide doesn't mention ducking while it peeks either | `src/scenes/guide.ts` |
+| P5 | **Legendaries are only stronger, not different.** They use the same behaviour with higher numbers | `src/game/brain.ts` |
+| P6 | **A level always has the same layout**, so replays differ only in what the creature does | `src/game/layout.ts` |
+
+## 4. Ideas
+
+**Effort:** S = small change, M = a feature, L = a large piece of work. **Value** is my judgement.
+
+### A. Teach and reward patience
+
+| # | Idea | Effort | Value |
+|---|---|---|---|
+| A1 | Light the star that was really earned, and add RETRY after a catch (P1, P2) | S | High |
+| A2 | A tip after a loss based on what happened: "6 of your 9 darts were fired while it was running" | S | High |
+| A3 | Add "Wait until it walks" and "It ducks when it peeks" to the guide and first hunts | S | High |
+| A4 | Easier star limits for later levels, for example 40% | S | Medium |
+| A5 | The creature teases you after a miss: sticks out its tongue, waves from behind the bush | M | High |
+
+### B. Make levels play differently
+
+| # | Idea | Effort | Value |
+|---|---|---|---|
+| B1 | **A goal per hunt** as an extra badge: "no pebbles", "only head hits", "catch it at the water", "3 hits in a row" | M | High |
+| B2 | **One trick for each legendary.** Sun Jaguar pretends to be tired, Neon Fox leaves a decoy, King Truffle steals your lure | L | High |
+| B3 | **One rule for each place.** Snow shows footprints, space has slow floating jumps, the funfair has mirrors | L | High |
+| B4 | Two creatures at once: catch the right one | M | Medium |
+| B5 | New layout on a replay, once you have caught it | S | Medium |
+| B6 | Night or weather versions of places | M | Medium |
+
+### C. Reasons to come back
+
+| # | Idea | Effort | Value |
+|---|---|---|---|
+| C1 | **Field journal:** tick off what you have seen each creature do, such as drink, dodge, fall for a lure | M | High |
+| C2 | **Hunt of the day:** one creature with a special rule, the same for everyone, made from the date. Needs no internet | M | High |
+| C3 | Spend points on looks: dart colours, blaster skins, lure snacks. No extra power, no real money | M | Medium |
+| C4 | A trophy room you can arrange | L | Low |
+
+### D. Feel and comfort
+
+| # | Idea | Effort | Value |
+|---|---|---|---|
+| D1 | Slow motion and a small zoom on the final dart | S | High |
+| D2 | A sound per creature, so you can learn to listen for it | M | Medium |
+| D3 | Relaxed mode without a clock, for young or new players | S | Medium |
+| D4 | Colour-blind check for the bars, bigger text option | S | Medium |
+
+## 5. What I would leave out
+
+- **Energy, waiting times and paid boosts.** A reviewer of Deer Hunter Reloaded faulted exactly this
+- **Loot boxes and ads.** Ads bring [extra rules][families] if children are part of the audience, and today we can say "no ads, no data collected"
+- **Realistic guns or blood.** The gentle style is one of our strengths
+- **Online play and accounts.** Large effort, and it ends the simple privacy story
+- **More places for now.** 15 is plenty. Making them play differently is worth more
+
+## 6. Suggested order
+
+| Step | What | Why |
+|---|---|---|
+| 1 | A1, A2, A3, D1 | Small, and they fix what players meet first. Good to have before the closed test |
+| 2 | B1, then C1 | Give all 120 levels new life without new art |
+| 3 | B2 for two or three legendaries | See if special tricks are fun before making 15 |
+| 4 | C2, B3 | Reasons to return, best after launch with real feedback |
+
+A4 can wait until testers have tried A1 to A3. Better teaching may be enough.
+
+## 7. Let's discuss
+
+1. **Who is it for?** Children, families or older players? This decides how hard it should be, and D3
+2. **Which matters more:** a harder catch, or an easy catch with hard extra goals? I suggest the second
+3. **Which legendary trick** in B2 sounds the most fun? Any of your own?
+4. **Before or after launch?** I suggest only step 1 before the closed test
+5. **When you played,** did you lose more often because the darts ran out or the time? The game doesn't save lost hunts, so only you know
+
+### Decisions
+
+| Date | Idea | Decision |
+|---|---|---|
+| | | |
+
+---
+
+**About the sources:** the comparison uses reviews and articles found by web search on 2026-12-24. I checked the linked passages, not every full article, and haven't played these games. Several reviews are about older versions.
+
+[duck]: https://www.freezenet.ca/?p=997
+[deerreload]: https://www.pocketgamer.com/deer-hunter-reloaded/review
+[hitgood]: https://huffingtonpost.co.uk/entry/hitman-sniper-is-a-masterclass-in-infinite-replayability_uk_5af560a5e4b032b10bf98e01
+[hitbad]: https://blog.gsmarena.com/hitman-sniper-ios-android-game-review/
+[snap]: https://www.rpgfan.com/review/new-pokemon-snap/
+[snapbad]: https://gameinformer.com/review/new-pokemon-snap/new-pokemon-snap-review-photographic-memory
+[hunter]: https://www.gamedeveloper.com/design/thehunter-call-of-the-wild-designing-believable-simulated-animal-ai
+[pressure]: https://steamcommunity.com/app/518790/discussions/0/2530372519571058078
+[birds]: https://www.pocketgamer.com/angry-birds/exclusive-the-making-of-an-angry-birds-level/
+[families]: https://support.google.com/googleplay/android-developer/answer/9893335?hl=en

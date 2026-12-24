@@ -1,6 +1,6 @@
 # Wily Wilds on Android: from here to Google Play
 
-**Version:** 1.0.1 (code 6) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
+**Version:** 1.1.0 (code 7) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
 
 ## Where we are
 
@@ -58,7 +58,7 @@ These are hard or impossible to change after the first upload.
 
 **Automatic checks.** Run them before every release:
 
-- [x] **Dev** Unit tests: creature AI, levels and difficulty (31 of 31)
+- [x] **Dev** Unit tests: creature AI, levels and difficulty (34 of 34)
 - [x] **Dev** Gameplay in a real browser with taps and drags (23 of 23)
 - [x] **Dev** Tour of all 15 places: no errors, memory stays level
 

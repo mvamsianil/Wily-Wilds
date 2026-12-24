@@ -10,11 +10,11 @@ export const HUNTS_PER_AD = 3;
 export const AD_TIME = 15;
 export const AD_DARTS = 3;
 
-/** From AdMob. They are not secret. While they are empty, Google's own test ads are shown, which earn nothing. */
-const REAL: Record<AdKind, string> = { break: '', help: '' };
+/** From AdMob. They are not secret. Test builds show Google's own test ads instead. */
+const REAL: Record<AdKind, string> = { break: 'ca-app-pub-9414876205792490/8632364448', help: 'ca-app-pub-9414876205792490/9450622095' };
 const TEST: Record<AdKind, string> = { break: 'ca-app-pub-3940256099942544/1033173712', help: 'ca-app-pub-3940256099942544/5224354917' };
 const testing = import.meta.env.DEV || ALL_OPEN;
-const unit = (k: AdKind) => (testing ? TEST[k] : REAL[k] || TEST[k]);
+const unit = (k: AdKind) => (testing ? TEST[k] : REAL[k]);
 
 /** Loads and shows ads. Replaced by a pretend one in the checks. */
 export interface AdSource {

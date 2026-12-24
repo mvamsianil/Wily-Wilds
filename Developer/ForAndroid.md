@@ -1,14 +1,14 @@
 # Wily Wilds on Android: from here to Google Play
 
-**Version:** 2.2.0 (code 17) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
+**Version:** 2.2.1 (code 18) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
 
 ## Where we are
 
-**Progress: 33 of 66 steps (50%)**
+**Progress: 36 of 69 steps (52%)**
 
 `██████████░░░░░░░░░░`
 
-**You are here:** version 2.2.0 has ads, with Google's test ads for now. Next: open an AdMob account for the real ad IDs, play all places on the phone, and open the Play Console account.
+**You are here:** version 2.2.1 has the real ad IDs and is signed, and Google's consent check passes. Real ads can only come after the launch, once Google has approved the AdMob account and the app. Next: play all places on the phone, and open the Play Console account.
 
 **What holds up the launch most:** the closed test, which needs 12 testers for 14 days in a row. Start looking for testers early.
 
@@ -17,13 +17,13 @@
 | 1. Decide first | 5 of 6 | 🟡 Started |
 | 2. Build the game | 7 of 7 | ✅ Done |
 | 3. Test before release | 6 of 11 | 🟡 Started |
-| 4. Signed release build | 6 of 9 | 🟡 Started |
+| 4. Signed release build | 9 of 10 | 🟡 Started |
 | 5. Privacy policy | 4 of 4 | ✅ Done |
 | 6. Store page | 5 of 6 | 🟡 Started |
 | 7. Google Play account | 0 of 4 | ⬜ Not started |
 | 8. Forms in Play Console | 0 of 8 | ⬜ Not started |
 | 9. Test through Google Play | 0 of 7 | ⬜ Not started |
-| 10. Launch | 0 of 4 | ⬜ Not started |
+| 10. Launch | 0 of 6 | ⬜ Not started |
 
 **How to read the lists**
 - `[x]` is done, `[ ]` is still to do.
@@ -87,13 +87,14 @@ These are hard or impossible to change after the first upload.
 - [x] **Dev** Create the signing key, stored outside the project folder: `.wilywilds` in your Windows user folder
 - [x] **You** Keep a copy of the whole `.wilywilds` folder somewhere private, off this computer. It holds the key and its password. Never put it on GitHub or in a chat. Backed up on 2026-12-24
 - [x] **Dev** Connect the key to the release build
-- [x] **Dev** Build the signed app bundle (`.aab`), the format Google Play takes: `releases/WilyWilds-2.1.0.aab`. Version 2.2.0 still needs one, with the real ad IDs
+- [x] **Dev** Build the signed app bundle (`.aab`), the format Google Play takes: `releases/WilyWilds-2.2.1.aab`
 - [x] **Dev** Install the signed release on a phone and play it. Done with 2.2.0 on the Galaxy S24 FE (2026-12-24): no crashes, and test ads open and close. It is smaller and optimised, so it needs its own test. In the emulator it works: hunt, pause, switching apps, saved settings after a restart, and SEND in the feedback form opens the mail app. It can't replace the test version, or the other way round, without deleting the progress
 - [x] **Dev** Make sure it is **not** the test version with every level open
 - [x] **Dev** Internet permission: back since 2.2.0, only for ads. The game still runs without internet *(optional)*
-- [ ] **You** Open an [AdMob account][admob], add the game, and create two ad units: one interstitial, one rewarded
+- [x] **You** Open an [AdMob account][admob], add the game, and create two ad units: one interstitial, one rewarded (2026-12-24)
 - [ ] **You** In AdMob, set the game as made for children, and limit ads to the rating G
-- [ ] **Dev** Put the real IDs in `src/game/ads.ts` and `android/gradle.properties`, and build again. Without them the release shows test ads
+- [x] **You** In AdMob, under Privacy & messaging, create and publish the message for European regulations for this game (2026-12-24). Without it Google's consent check fails and no ads come at all. With it, the check passes on the emulator
+- [x] **Dev** Put the real IDs in `src/game/ads.ts` and `android/gradle.properties`, and build again (2.2.1). **Never tap real ads in your own game.** To try the ads, use the test build
 
 ## 5. Privacy policy
 
@@ -155,6 +156,8 @@ The 12 testers are [required for personal accounts][testing] opened after 13 Nov
 - [ ] **You** Apply for production access. The review usually takes 7 days or less
 - [ ] **You** Release to production, perhaps to a small share of players first
 - [ ] **Dev** Tag the version in Git and keep the matching `.aab`
+- [ ] **You** In AdMob, click **Link to app store** and choose Wily Wilds. Google then reviews the app. Until the account and the app are approved, no real ads come and the game runs without them. No update is needed afterwards
+- [ ] **Both** If AdMob asks for it, put an `app-ads.txt` file on a website, and that website on the store page
 - [ ] **You** Check crashes and reviews during the first week
 
 After the launch, **every update** needs a higher `versionCode` in `android/app/build.gradle`, the checks in stage 3 and a new signed bundle.

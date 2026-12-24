@@ -19,8 +19,8 @@ android {
     defaultConfig {
         applicationId "com.wilywilds.game"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 17
-        versionName "2.2.0"
+        versionCode 18
+        versionName "2.2.1"
         // From AdMob, in gradle.properties. Not secret.
         manifestPlaceholders = [admobAppId: project.property('admobAppId')]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

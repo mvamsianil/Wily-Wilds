@@ -1,6 +1,6 @@
 # Wily Wilds
 
-**Version:** v2.2.0
+**Version:** v2.2.1
 
 A 2D hunting game for Android, and later iOS. A clever creature hides behind trees, cars or cookie jars.
 It hears your darts, remembers where you shot and runs for new cover. It also gets tired, thirsty and hungry,
@@ -94,7 +94,7 @@ gradlew bundleRelease     # AAB for Google Play, needs a signing key first
 
 ## Before the first store release
 
-- Put the real AdMob IDs in two places: `REAL` in `src/game/ads.ts` (two ad units) and `admobAppId` in `android/gradle.properties`. Until then Google's test ads are shown. Never tap real ads in your own game.
+- Since 2.2.1 the release shows real ads. The AdMob IDs are in `src/game/ads.ts` (two ad units) and `android/gradle.properties` (`admobAppId`). Never tap real ads in your own game. `npm run dev` has no ads, and `npm run android:test` shows Google's test ads.
 - The signing key is in the `.wilywilds` folder in the Windows user folder, with a private backup. Release builds use it, and it must never be in this repository.
 - Enter the link to the public privacy policy (`docs/privacy-policy.md`) in Play Console. Update the page together with `src/scenes/privacy.ts` whenever the game stores or sends something new.
 - iOS needs a Mac with Xcode: `npm install @capacitor/ios`, then `npx cap add ios`.

@@ -1,6 +1,8 @@
 // Plays with real taps and drags, the way a player would, and checks what happens.
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { readFileSync } from 'node:fs';
+process.env.VITE_FEEDBACK_EMAIL = 'test@example.com'; // never the real address
 const server = await createServer({ logLevel: 'error' });
 await server.listen();
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio'] });
@@ -29,6 +31,28 @@ check('age is shown but cannot be changed', await page.evaluate(() => game.scene
 await page.reload();
 await page.waitForFunction(() => window.game?.scene.isActive('Menu') || window.game?.scene.isActive('Age'));
 check('age is asked only once', await page.evaluate(() => game.scene.isActive('Menu')));
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+check('version is shown', await page.evaluate((v) => game.scene.getScene('Menu').children.list.some((o) => o.text === `Version ${v}`), version));
+await page.waitForTimeout(500);
+await page.evaluate(() => document.addEventListener('click', (e) => { const a = e.target.closest?.('a[href^=mailto]'); if (a) { window.mail = a.href; e.preventDefault(); } }, true));
+await at(2340 - 168, 1004);
+await page.waitForSelector('#feedback textarea');
+await page.click('#feedback .go');
+check('empty feedback is not sent', await page.evaluate(() => !window.mail && document.querySelector('#feedback .note').classList.contains('bad')));
+await page.fill('#feedback textarea', 'I like the fox');
+await page.click('#feedback .stars button:nth-child(5)');
+await page.fill('#feedback [name=name]', 'Ana');
+await page.fill('#feedback [name=email]', 'ana@example.com');
+await page.screenshot({ path: `${process.argv[2] ?? 'shots'}/feedback.png` });
+await page.setViewportSize({ width: 800, height: 360 });
+await page.screenshot({ path: `${process.argv[2] ?? 'shots'}/feedback-phone.png` });
+await page.setViewportSize({ width: 1170, height: 540 });
+await page.click('#feedback .go');
+const mail = decodeURIComponent(await page.evaluate(() => window.mail ?? ''));
+check('feedback opens a filled-in mail', ['mailto:test@example.com', 'I like the fox', '5 of 5', 'Ana', 'ana@example.com', version].every((t) => mail.includes(t)));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+check('back closes the form and not the game', await page.evaluate(() => !document.getElementById('feedback') && game.scene.isActive('Menu')));
 // Progress from version 0.3.0 must survive the change to eight levels per place.
 const old = await browser.newPage();
 await old.addInitScript(() => localStorage.setItem('CapacitorStorage.save1', JSON.stringify({ stars: [3, null, 2, 0, 0, 1], best: [900, null, 800, 0, 0, 700], points: 2400, caught: { mango: 1, hare: 1, rat: 1 }, muted: false, hints: [] })));

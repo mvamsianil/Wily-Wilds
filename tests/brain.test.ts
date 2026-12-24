@@ -3,6 +3,7 @@ import { Brain, type Spot, type Traits } from '../src/game/brain';
 import { earned, easier, LEVELS, PER, SPECIES, starsFor, THEMES } from '../src/game/data';
 import { BLASTERS, choose, shot, type Rack } from '../src/game/blasters';
 import { FIRST_HELP, HELP, LATER_HELP, MAX_HELP, waitFor, nextHelp, type Help } from '../src/game/help';
+import { mailLink, problem } from '../src/game/feedback';
 import { COVERS, layout, treasures } from '../src/game/layout';
 import { balance, bonus, buy, UPGRADES, type Wallet } from '../src/game/upgrades';
 import { seeded } from '../src/game/world';
@@ -401,5 +402,27 @@ describe('balance', () => {
     console.log(rows.map((r) => `${r.name.padEnd(18)} win ${(r.win * 100).toFixed(0)}%  stars ${r.stars.toFixed(1)}`).join('\n'));
     for (const r of rows) expect(r.win).toBeGreaterThan(0.09);
     expect(rows[0].win).toBeGreaterThan(rows[PER - 1].win);
+  });
+});
+
+describe('feedback', () => {
+  const f = { rating: 4, message: 'Great & fun?\nMore foxes = better', name: 'Ana', email: 'ana@example.com' };
+  it('puts everything into the mail, whatever characters are used', () => {
+    const url = new URL(mailLink('team@example.com', f, '1.4.0'));
+    expect(url.pathname).toBe('team@example.com');
+    expect(url.searchParams.get('subject')).toBe('Wily Wilds feedback (4 of 5)');
+    const body = url.searchParams.get('body')!;
+    for (const part of [f.message, 'Rating: 4 of 5', 'Name: Ana', 'Email: ana@example.com', 'Game version: 1.4.0']) expect(body).toContain(part);
+  });
+  it('leaves out what was not filled in', () => {
+    const body = new URL(mailLink('team@example.com', { rating: 0, message: 'Hi', name: ' ', email: '' }, '1.4.0')).searchParams.get('body')!;
+    expect(body).toBe('Hi\r\n\r\nGame version: 1.4.0');
+  });
+  it('needs a message or stars, and a real email address if there is one', () => {
+    expect(problem(f)).toBeNull();
+    expect(problem({ ...f, message: '' })).toBeNull();
+    expect(problem({ ...f, email: '' })).toBeNull();
+    expect(problem({ rating: 0, message: '  ', name: '', email: '' })).toMatch(/write/);
+    expect(problem({ ...f, email: 'ana@' })).toMatch(/email/);
   });
 });

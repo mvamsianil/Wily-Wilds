@@ -1,6 +1,6 @@
 # Wily Wilds on Android: from here to Google Play
 
-**Version:** 1.3.0 (code 9) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
+**Version:** 1.4.0 (code 10) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
 
 ## Where we are
 
@@ -45,6 +45,8 @@ These are hard or impossible to change after the first upload.
 > **Who is it for?** Cartoon animals appeal to children. Google can reject an app that says "13 and over" when its listing looks made for children, and it reviews [the declared age groups][audience]. If you include children under 13, the [Families rules][families] apply. That is easier for us than for most games, because this one has no ads, accounts, chat or data collection.
 >
 > **All ages includes children under 13, so the Families rules apply.** The game asks if the player is under 12 only to set the difficulty. The answer stays on the phone. Mention it in the privacy policy.
+>
+> **Feedback form (1.4.0):** it opens the player's own mail app, and only players aged 12 and over see it. The privacy policy must say what you do with those mails.
 
 ## 2. Build the game
 
@@ -60,8 +62,8 @@ These are hard or impossible to change after the first upload.
 
 **Automatic checks.** Run them before every release:
 
-- [x] **Dev** Unit tests: creature AI, levels and difficulty (45 of 45)
-- [x] **Dev** Gameplay in a real browser with taps and drags (32 of 32)
+- [x] **Dev** Unit tests: creature AI, levels and difficulty (48 of 48)
+- [x] **Dev** Gameplay in a real browser with taps and drags (36 of 36)
 - [x] **Dev** Tour of all 15 places: no errors, memory stays level
 
 **On a real phone:**

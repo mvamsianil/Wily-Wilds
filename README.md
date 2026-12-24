@@ -1,6 +1,6 @@
 # Wily Wilds (working title)
 
-**Version:** v1.3.0
+**Version:** v1.4.0
 
 A 2D hunting game for Android, and later iOS. A clever creature hides behind trees, cars or cookie jars.
 It hears your darts, remembers where you shot and runs for new cover. It also gets tired, thirsty and hungry,
@@ -55,6 +55,9 @@ npm run android    # build the game and copy it into the Android project
 npm run android:test   # the same with every level open, for testers. Never upload this one
 ```
 
+**Feedback address:** create a file `.env.local` with the line `VITE_FEEDBACK_EMAIL=you@example.com` before you build. Git ignores the file, so the
+address stays out of the repository. Without it the app has no feedback button. Players do see the address in their mail app.
+
 Android package (needs JDK 21, for example `JAVA_HOME=%USERPROFILE%\.jdks\jbr-21.0.13.1`):
 
 ```
@@ -73,6 +76,7 @@ gradlew bundleRelease     # AAB for Google Play, needs a signing key first
 | `src/game/layout.ts` | Hiding places per theme and how a level is laid out |
 | `src/places/` | One file per place, from the classroom on |
 | `src/game/help.ts`, `upgrades.ts`, `blasters.ts` | Power-ups during a hunt, and what points can buy |
+| `src/game/feedback.ts`, `src/scenes/feedback.ts` | The feedback form and the mail it writes |
 | `src/art/` | Painters for creatures, props and backdrops |
 | `src/scenes/hunt.ts`, `hud.ts`, `menus.ts`, `extras.ts` | The hunt, what is on screen during it, all menus, and the age, upgrade and blaster screens |
 

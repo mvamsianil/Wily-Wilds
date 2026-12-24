@@ -3,9 +3,11 @@ import { CAST, critterTextures, dropCritters, themeTextures, thumbnail, uiTextur
 import { ambience, unlock } from '../game/audio';
 import { LEVELS, PER, SPECIES, THEMES } from '../game/data';
 import { ALL_OPEN, bestOf, rank, save, starsOf, totalStars, unlocked } from '../game/store';
+import { FEEDBACK_TO, VERSION } from '../game/feedback';
 import { balance } from '../game/upgrades';
 import { HORIZON } from '../game/world';
 import { Critter } from './critter';
+import { openFeedback } from './feedback';
 import { Button, C, fadeTo, label, onBack, openGuide, panel, rebuildOnResize, safe, switches, title } from './ui';
 
 
@@ -74,9 +76,12 @@ export class Menu extends Phaser.Scene {
       const b = new Button(this, w / 2 + (i - 1.5) * 366, 630, { w: 346, h: 100, text, icon, color, size: 38 }, go).setDepth(8);
       if (icon === 'dart') b.icon!.setScale(0.72).setAngle(-35);
     });
-    label(this, safe(this).left + 36, 1056, 'Vamsi  ·  mvamsianil@gmail.com', 28, '#fff6e0').setOrigin(0, 1).setShadow(0, 2, '#1d1a38', 5).setDepth(8);
+    label(this, safe(this).left + 36, 1056, 'Vamsi', 28, '#fff6e0').setOrigin(0, 1).setShadow(0, 2, '#1d1a38', 5).setDepth(8);
     label(this, safe(this).left + 36, 70, save.kid ? 'Age: Under 12' : 'Age: 12+', 36).setOrigin(0, 0.5).setShadow(0, 3, '#1d1a38', 6).setDepth(8);
+    label(this, safe(this).left + 36, 116, `Version ${VERSION}`, 28).setOrigin(0, 0.5).setShadow(0, 3, '#1d1a38', 6).setDepth(8);
     const edge = w - safe(this).right;
+    // Not for players under 12: it asks for a name and an email address.
+    if (FEEDBACK_TO && !save.kid) new Button(this, edge - 168, 1004, { w: 264, h: 88, text: 'FEEDBACK', color: C.edge, size: 38 }, () => openFeedback(this)).setDepth(8);
     switches(this, [edge - 100, 96], [edge - 226, 96]).forEach((b) => b.setDepth(8));
     this.input.once('pointerdown', unlock);
     this.cameras.main.fadeIn(250, 20, 18, 43);

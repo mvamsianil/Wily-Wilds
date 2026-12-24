@@ -31,7 +31,8 @@ async function start() {
   window.addEventListener('resize', () => {
     clearTimeout(timer);
     timer = window.setTimeout(() => {
-      if (viewWidth() === game.scale.width) return;
+      // The keyboard makes the window smaller while typing. The game behind the form stays as it is.
+      if (viewWidth() === game.scale.width || document.activeElement?.matches('input, textarea')) return;
       game.scale.setGameSize(viewWidth(), VIEW_H);
       game.events.emit('relayout');
     }, 200);

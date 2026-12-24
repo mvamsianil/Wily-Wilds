@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs';
 
 const [out = 'shots', ...only] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
+process.env.VITE_FEEDBACK_EMAIL = 'test@example.com'; // never the real address
 const server = await createServer({ logLevel: 'error', server: { port: 5200 } });
 await server.listen();
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio'] });

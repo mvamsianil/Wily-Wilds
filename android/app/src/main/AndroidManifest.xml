@@ -37,7 +37,5 @@
         </provider>
     </application>
 
-    <!-- Permissions -->
-
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- No internet permission: the whole game is inside the app. -->
 </manifest>

@@ -1,8 +1,8 @@
 # Wily Wilds: how to make it better than other shooting games
 
-**Game version:** 2.0.2 · **Last updated:** 2026-12-24 · **First written for:** version 1.0.1
+**Game version:** 2.1.0 · **Last updated:** 2026-12-24 · **First written for:** version 1.0.1
 
-## Where we stand in 2.0.2
+## Where we stand in 2.1.0
 
 | | Done | Still open |
 |---|---|---|

@@ -1,25 +1,25 @@
 # Wily Wilds on Android: from here to Google Play
 
-**Version:** 2.0.2 (code 15) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
+**Version:** 2.1.0 (code 16) · **App ID:** `com.wilywilds.game` · **Rules last checked:** 2026-12-23
 
 ## Where we are
 
-**Progress: 17 of 62 steps (27%)**
+**Progress: 31 of 63 steps (49%)**
 
-`█████░░░░░░░░░░░░░░░`
+`██████████░░░░░░░░░░`
 
-**You are here:** the game is built and version 2.0.0 is on the test phone. Next is stage 3, playing it properly.
+**You are here:** version 2.1.0 is signed and ready to upload, and the store texts and pictures are drafted. Next: play all places on the phone, and open the Play Console account.
 
 **What holds up the launch most:** the closed test, which needs 12 testers for 14 days in a row. Start looking for testers early.
 
 | Stage | Done | Status |
 |---|---|---|
-| 1. Decide first | 3 of 5 | 🟡 Started |
+| 1. Decide first | 4 of 6 | 🟡 Started |
 | 2. Build the game | 7 of 7 | ✅ Done |
-| 3. Test before release | 4 of 11 | 🟡 Started |
-| 4. Signed release build | 0 of 6 | ⬜ Not started |
-| 5. Privacy policy | 2 of 4 | 🟡 Started |
-| 6. Store page | 1 of 6 | 🟡 Started |
+| 3. Test before release | 6 of 11 | 🟡 Started |
+| 4. Signed release build | 5 of 6 | 🟡 Started |
+| 5. Privacy policy | 4 of 4 | ✅ Done |
+| 6. Store page | 5 of 6 | 🟡 Started |
 | 7. Google Play account | 0 of 4 | ⬜ Not started |
 | 8. Forms in Play Console | 0 of 8 | ⬜ Not started |
 | 9. Test through Google Play | 0 of 7 | ⬜ Not started |
@@ -37,7 +37,8 @@
 These are hard or impossible to change after the first upload.
 
 - [x] **You** Confirm the final name: **Wily Wilds** (2026-12-24). A web search on 2026-12-23 found no app with this name
-- [ ] **You** Search for the name in Google Play, the App Store and your country's trademark database
+- [x] **Dev** Search for the name in Google Play and the App Store (2026-12-24): no app called Wily Wilds in either, and the app ID `com.wilywilds.game` isn't used on Google Play. Some casino pages call a slot feature "Wily Wilds"
+- [ ] **You** Search for the name in the [official Indian trademark register][tmindia], classes 9, 28 and 41. It asks for a captcha and a one-time code. A first look on 2026-12-24 through [QuickCompany][tmcopy], an unofficial copy, found no "Wily Wilds". Closest: "Wily Frenzy" (class 41, registered, entertainment including virtual games), "Wily" (class 9, opposed, electronics) and "Mascot of Wily" (class 9, new application, mobile apps)
 - [x] **You** Confirm the app ID: `com.wilywilds.game` (2026-12-24). It is **permanent** after the first upload
 - [x] **You** Decide who the game is for: all ages (2026-12-24). See the note below
 - [ ] **You** Decide if it is free, paid or has ads. Version 1.0.0 is free with no ads or purchases. A free app can't be made paid later
@@ -62,7 +63,7 @@ These are hard or impossible to change after the first upload.
 
 **Automatic checks.** Run them before every release:
 
-- [x] **Dev** Unit tests: creature AI, levels and difficulty (54 of 54)
+- [x] **Dev** Unit tests: creature AI, levels and difficulty (55 of 55)
 - [x] **Dev** Gameplay in a real browser with taps and drags (47 of 47)
 - [x] **Dev** Tour of all 15 places: no errors, memory stays level
 
@@ -74,28 +75,28 @@ These are hard or impossible to change after the first upload.
 - [ ] **You** Try both switches, the pause menu, the back button, and a phone call or app switch during a hunt
 - [ ] **You** Say which levels feel too easy, too hard or unfair
 - [ ] **Dev** Fix what you find
-- [ ] **Dev** Install the normal version and check that levels unlock one by one
-- [ ] **Dev** Test on a tablet (emulator is fine)
+- [x] **Dev** Install the normal version and check that levels unlock one by one. In 2.1.0 only level 1 is open at the start, and the gameplay check covers the unlocking
+- [x] **Dev** Test on a tablet: 10-inch emulator with Android 17. Fills the screen sideways, and shows bars when held upright
 - [ ] **Dev** Test on Android 8, the oldest supported version *(optional)*
 - [ ] **Dev** Try a cheaper, slower phone *(optional)*
 
 ## 4. Signed release build
 
-- [ ] **Dev** Create the signing key, stored outside the project folder
-- [ ] **You** Keep a copy of the key and its password somewhere private, off this computer
-- [ ] **Dev** Connect the key to the release build
-- [ ] **Dev** Build the signed app bundle (`.aab`), the format Google Play takes
-- [ ] **Dev** Install the signed release on a phone and play it. It is smaller and optimised, so it needs its own test
-- [ ] **Dev** Make sure it is **not** the test version with every level open
-- [ ] **Dev** Remove the internet permission if the game runs without it *(optional)*
+- [x] **Dev** Create the signing key, stored outside the project folder: `.wilywilds` in your Windows user folder
+- [x] **You** Keep a copy of the whole `.wilywilds` folder somewhere private, off this computer. It holds the key and its password. Never put it on GitHub or in a chat. Backed up on 2026-12-24
+- [x] **Dev** Connect the key to the release build
+- [x] **Dev** Build the signed app bundle (`.aab`), the format Google Play takes: `releases/WilyWilds-2.1.0.aab`
+- [ ] **Dev** Install the signed release on a phone and play it. It is smaller and optimised, so it needs its own test. In the emulator it works: hunt, pause, switching apps, saved settings after a restart, and SEND in the feedback form opens the mail app. On the phone it can't replace the test version without deleting its progress
+- [x] **Dev** Make sure it is **not** the test version with every level open
+- [x] **Dev** Remove the internet permission. The game runs without it *(optional)*
 
 ## 5. Privacy policy
 
 Google [requires one for every app][privacy], even if it collects nothing.
 
 - [x] **Dev** Write it: `src/scenes/privacy.ts`
-- [ ] **You** Choose the contact email. It will be public
-- [ ] **Dev** Put the same text on a public web page, with the contact email
+- [x] **You** Choose the contact email. It will be public (2026-12-24)
+- [x] **Dev** Put the same text on a public web page, with the contact email: [docs/privacy-policy.md on GitHub][policy]. The repository must stay public for this
 - [x] **Dev** Show it inside the game: settings, next to feedback
 
 ## 6. Store page
@@ -103,10 +104,10 @@ Google [requires one for every app][privacy], even if it collects nothing.
 Sizes are from [Google's asset rules][assets].
 
 - [x] **Dev** Icon, 512×512: `docs/store/icon-512.png`
-- [ ] **Dev** Feature graphic, 1024×500
-- [ ] **Dev** Phone screenshots: 4 to 8, landscape, 1920×1080
-- [ ] **Dev** Tablet screenshots
-- [ ] **Dev** Title (up to 30 characters), short description (80) and full description (4,000)
+- [x] **Dev** Feature graphic, 1024×500: `docs/store/feature-graphic.png`
+- [x] **Dev** Phone screenshots: 8, landscape, 1920×1080
+- [x] **Dev** Tablet screenshots: 4, landscape, 2560×1440
+- [x] **Dev** Title (up to 30 characters), short description (80) and full description (4,000): `docs/store/listing.md`
 - [ ] **You** Approve the texts and pictures
 - [ ] **You** Gameplay video on YouTube *(optional)*
 
@@ -190,13 +191,15 @@ The file is `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 **5. Install it:** turn on USB debugging on the phone, connect it and run `adb install -r <file>`.
 
-**6. Build for Google Play** (after stage 4):
+**6. Build for Google Play.** Use the same two `$env:` lines as in step 4:
 
 ```
 npm run android          # never android:test for a release
 cd android
-.\gradlew bundleRelease
+.\gradlew bundleRelease assembleRelease
 ```
+
+The bundle for Google Play is `android/app/build/outputs/bundle/release/app-release.aab`, and the app for a phone is `android/app/build/outputs/apk/release/app-release.apk`. Both are signed with the key in the `.wilywilds` folder. Without that folder they stay unsigned.
 
 ## How long it takes
 
@@ -216,6 +219,9 @@ Allow **at least 3 to 4 weeks** from the start of the closed test.
 [audience]: https://support.google.com/googleplay/android-developer/answer/9867159?hl=en
 [families]: https://support.google.com/googleplay/android-developer/answer/9893335?hl=en
 [target]: https://support.google.com/googleplay/android-developer/answer/11926878?hl=en
+[policy]: https://github.com/mvamsianil/Wily-Wilds/blob/main/docs/privacy-policy.md
+[tmindia]: https://tmrsearch.ipindia.gov.in/tmrpublicsearch/
+[tmcopy]: https://www.quickcompany.in/trademarks?q=wily+wilds
 [privacy]: https://support.google.com/googleplay/android-developer/answer/10144311?hl=en
 [assets]: https://support.google.com/googleplay/android-developer/answer/9866151?hl=en
 [account]: https://support.google.com/googleplay/android-developer/answer/6112435?hl=en

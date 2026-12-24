@@ -9,6 +9,8 @@ import { COVERS, layout, treasures } from '../src/game/layout';
 import { balance, bonus, buy, UPGRADES, type Wallet } from '../src/game/upgrades';
 import { adopt, bestOf, done, nextOpen, record, save, starsOf, topStars, totalStars, unlocked } from '../src/game/store';
 import { seeded } from '../src/game/world';
+import { POLICY, POLICY_DATE } from '../src/scenes/privacy';
+import page from '../docs/privacy-policy.md?raw';
 
 vi.mock('@capacitor/preferences', () => ({ Preferences: { get: async () => ({ value: null }), set: async () => {} } }));
 
@@ -479,4 +481,10 @@ describe('progress', () => {
     adopt({ kid: true, stars: { mango: 1 }, best: {} });
     expect([save.mode, save.age, totalStars('easy'), totalStars('medium')]).toEqual(['easy', '12 or under', 1, 0]);
   });
+});
+
+it('the public privacy policy says the same as the one in the game', () => {
+  expect(page).toContain(`Valid from ${POLICY_DATE}`);
+  for (const [head, text] of POLICY) expect(page).toContain(`## ${head}\n\n${text}`);
+  expect(page.match(/^## /gm)).toHaveLength(POLICY.length);
 });

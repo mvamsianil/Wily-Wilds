@@ -1,6 +1,6 @@
 # Wily Wilds on iPhone and iPad: from here to the App Store
 
-**Version:** 2.0.2 on Android, no Apple version yet · **Test device:** iPad 9th generation · **Rules last checked:** 2026-12-23
+**Version:** 2.1.0 on Android, no Apple version yet · **Test device:** iPad 9th generation · **Rules last checked:** 2026-12-23
 
 ## Where we are
 
@@ -85,7 +85,7 @@ Free, and no Apple account needed. The iPad and this computer must be on the sam
 
 ## 6. Test before release
 
-- [x] **Dev** Shared checks pass: 54 unit tests, 47 gameplay checks and the tour of 15 places
+- [x] **Dev** Shared checks pass: 55 unit tests, 47 gameplay checks and the tour of 15 places
 - [ ] **Dev** Try it in Apple's simulators: small iPhone, large iPhone, iPad
 - [ ] **You** Install it on the iPad 9 through TestFlight, as an internal tester. This needs no Apple review
 - [ ] **You** Play every place. Check speed, sound, saved progress and switching between apps

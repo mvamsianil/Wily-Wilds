@@ -1,6 +1,6 @@
 # Wily Wilds
 
-**Version:** v2.0.2
+**Version:** v2.1.0
 
 A 2D hunting game for Android, and later iOS. A clever creature hides behind trees, cars or cookie jars.
 It hears your darts, remembers where you shot and runs for new cover. It also gets tired, thirsty and hungry,
@@ -54,6 +54,7 @@ npm test           # creature AI, levels and difficulty simulation
 node tools/play.mjs    # plays the real game in Chrome with taps and drags
 npm run shots      # screenshots of every screen, saved in shots/
 node tools/icon.mjs    # redraws the app icons
+node tools/store.mjs   # pictures for the Google Play page, saved in docs/store
 npm run android    # build the game and copy it into the Android project
 npm run android:test   # the same with every level open, for testers. Never upload this one
 ```
@@ -90,6 +91,6 @@ gradlew bundleRelease     # AAB for Google Play, needs a signing key first
 
 ## Before the first store release
 
-- Create a signing key and keep it outside this folder.
-- Put the privacy policy (`src/scenes/privacy.ts`) on a public web page. Update the text whenever the game stores or sends something new.
+- The signing key is in the `.wilywilds` folder in the Windows user folder, with a private backup. Release builds use it, and it must never be in this repository.
+- Enter the link to the public privacy policy (`docs/privacy-policy.md`) in Play Console. Update the page together with `src/scenes/privacy.ts` whenever the game stores or sends something new.
 - iOS needs a Mac with Xcode: `npm install @capacitor/ios`, then `npx cap add ios`.

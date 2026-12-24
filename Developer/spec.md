@@ -45,7 +45,8 @@ The game reads its version from `package.json`, so the settings screen needs no 
 - [ ] The version is new, and the same in all the files above
 - [ ] `git status` shows only files that belong to this version
 - [ ] No secrets: `.env.local`, signing keys (`.jks`, `.keystore`), passwords
-- [ ] The feedback email address is in no file. It belongs only in `.env.local`
+- [ ] The contact email address is only in `docs/privacy-policy.md` and `docs/store/listing.md`, where it is meant to be public. The game takes it from `.env.local`
+- [ ] `Developer/build` is not in the commit. It holds the private record of our conversations
 - [ ] No app packages or build folders (`.apk`, `.aab`, `dist`, `releases`)
 - [ ] The documents match the game: README, checklists, and the decisions in `Improvements.md`
 - [ ] The local branch is up to date with `origin/main`
@@ -63,7 +64,7 @@ The game reads its version from `package.json`, so the settings screen needs no 
 **When something is saved, sent or asked for in a new way**
 
 - [ ] Progress from the version before still loads, and a test covers it
-- [ ] The privacy policy in `src/scenes/privacy.ts` is still true, with a new date if the text changed
+- [ ] The privacy policy in `src/scenes/privacy.ts` is still true, with a new date if the text changed, and `docs/privacy-policy.md` says the same
 - [ ] Nothing asks children aged 12 or under for personal details
 
 ## Steps
@@ -99,11 +100,11 @@ node tools/tour.mjs
 
 **4. Build the app**, as described in [ForAndroid.md](ForAndroid.md#how-to-start). To try it on the phone, install it now, before the commit.
 
-**5. Look for the email address.** This must print 0:
+**5. Look for the email address.** This must print only `docs/privacy-policy.md` and `docs/store/listing.md`:
 
 ```
 $mail = ((Get-Content .env.local | Select-String '^VITE_FEEDBACK_EMAIL=').Line -split '=', 2)[1].Trim()
-@(git grep -il --untracked -F $mail).Count
+git grep -il --untracked -F $mail
 ```
 
 **6. Look at what goes in**

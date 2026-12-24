@@ -4,17 +4,17 @@
 
 ## Where we are
 
-**Progress: 13 of 62 steps (21%)**
+**Progress: 17 of 62 steps (27%)**
 
-`████░░░░░░░░░░░░░░░░`
+`█████░░░░░░░░░░░░░░░`
 
-**You are here:** the game is built and version 1.0.0 is on the test phone. Next is stage 3, playing it properly.
+**You are here:** the game is built and version 2.0.0 is on the test phone. Next is stage 3, playing it properly.
 
 **What holds up the launch most:** the closed test, which needs 12 testers for 14 days in a row. Start looking for testers early.
 
 | Stage | Done | Status |
 |---|---|---|
-| 1. Decide first | 1 of 5 | 🟡 Started |
+| 1. Decide first | 3 of 5 | 🟡 Started |
 | 2. Build the game | 7 of 7 | ✅ Done |
 | 3. Test before release | 4 of 11 | 🟡 Started |
 | 4. Signed release build | 0 of 6 | ⬜ Not started |
@@ -36,26 +36,26 @@
 
 These are hard or impossible to change after the first upload.
 
-- [ ] **You** Confirm the final name. "Wily Wilds" is still a working title. A web search on 2026-12-23 found no app with this name
+- [x] **You** Confirm the final name: **Wily Wilds** (2026-12-24). A web search on 2026-12-23 found no app with this name
 - [ ] **You** Search for the name in Google Play, the App Store and your country's trademark database
-- [ ] **You** Confirm the app ID `com.wilywilds.game`. It is **permanent** after the first upload
+- [x] **You** Confirm the app ID: `com.wilywilds.game` (2026-12-24). It is **permanent** after the first upload
 - [x] **You** Decide who the game is for: all ages (2026-12-24). See the note below
 - [ ] **You** Decide if it is free, paid or has ads. Version 1.0.0 is free with no ads or purchases. A free app can't be made paid later
 
 > **Who is it for?** Cartoon animals appeal to children. Google can reject an app that says "13 and over" when its listing looks made for children, and it reviews [the declared age groups][audience]. If you include children under 13, the [Families rules][families] apply. That is easier for us than for most games, because this one has no ads, accounts, chat or data collection.
 >
-> **All ages includes children under 13, so the Families rules apply.** The game asks once for an age group. The answer stays on the phone, and it only decides if the feedback button is shown. Mention it in the privacy policy.
+> **All ages includes children under 13, so the Families rules apply.** The game asks once for an age group. The answer stays on the phone, and it only decides if the feedback button is shown. The privacy policy says so.
 >
-> **Feedback form (1.4.0):** it opens the player's own mail app, and only players aged 13 and over see it. The privacy policy must say what you do with those mails.
+> **Feedback form (1.4.0):** it opens the player's own mail app, and only players aged 13 and over see it. The privacy policy says what you do with those mails.
 
 ## 2. Build the game
 
 - [x] **Dev** 15 places with 8 levels each: 120 levels and 120 creatures
 - [x] **Dev** Creature AI, with levels getting harder from 1 to 8
 - [x] **Dev** How to Play guide, trophies, stars and points
-- [x] **Dev** Sound and vibration, with switches in the main menu and the pause menu
+- [x] **Dev** Sound and vibration, with switches in the settings and the pause menu
 - [x] **Dev** Icon, including the layered version Android uses
-- [x] **Dev** Progress is saved on the phone
+- [x] **Dev** Progress is saved on the phone, separately for each of the four game modes
 - [x] **Dev** Targets Android 17 (API 37), newer than the Android 16 that Google Play [requires for new apps][target]
 
 ## 3. Test before release
@@ -68,7 +68,7 @@ These are hard or impossible to change after the first upload.
 
 **On a real phone:**
 
-- [x] Version 1.0.0 installed on the Galaxy S24 FE
+- [x] Version 2.0.0 installed on the Galaxy S24 FE
 - [ ] **You** Play at least one level in every place
 - [ ] **You** Check that it stays smooth, above all in the funfair and the space station
 - [ ] **You** Try both switches, the pause menu, the back button, and a phone call or app switch during a hunt

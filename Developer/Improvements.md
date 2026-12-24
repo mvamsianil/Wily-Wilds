@@ -1,8 +1,18 @@
 # Wily Wilds: how to make it better than other shooting games
 
-**Game version:** 1.0.1 · **Written:** 2026-12-24 · **Status:** findings for version 1.0.1. See [Decisions](#decisions) for what is built since
+**Game version:** 2.0.0 · **Last updated:** 2026-12-24 · **First written for:** version 1.0.1
 
-## In short
+## Where we stand in 2.0.0
+
+| | Done | Still open |
+|---|---|---|
+| Problems (section 3) | P1, P2, P4 | P3, P5, P6 |
+| Ideas (section 4) | A1, A3, A5. In another form: A4, C3, D3 | A2, B1 to B6, C1, C2, C4, D1, D2, D4 |
+| Discussion (section 7) | Questions 1 and 4 | Questions 2, 3, 5 and the new ones |
+
+**Suggested next:** A2 (a tip after a loss) and D1 (slow motion on the final dart). Both are small and are what is left of step 1.
+
+## In short (findings from 1.0.1)
 
 1. **What makes us different is the creature.** It hides, remembers, tires and gets thirsty. Most shooting games test aim. Ours tests patience and reading an animal. Build on that instead of adding more weapons.
 2. **The game doesn't teach its own secret.** In our simulation, a hunter who never shoots at a running creature wins almost every hunt. One who does loses most of the later ones. Nothing in the game says so.
@@ -28,6 +38,8 @@
 
 ## 2. What we measured
 
+### In version 1.0.1
+
 A simulated hunter played all 120 levels, 200 times each, in two styles. Both have the same aim. The patient one also throws pebbles more often, which explains part of the difference. Results are averages over the 15 places.
 
 | Level in a place | Shoots at anything: catches | Never shoots a runner: catches | Never shoots a runner: 3 stars |
@@ -47,16 +59,27 @@ A simulated hunter played all 120 levels, 200 times each, in two styles. Both ha
 
 > **Limits:** the simulated hunter always knows what the creature is doing and never has to search for it, so real players will do worse. Trust the comparison, not the exact numbers. Real testers should confirm it.
 
-## 3. Problems found in the game today
+### In version 1.5.0, for each game mode
 
-| # | Problem | Where |
-|---|---|---|
-| P1 | **The result screen can credit the wrong star.** Stars light up from left to right by number, above the words "Caught · Half the darts left · Half the time left". If you were quick but used many darts, the *darts* star lights up | `src/scenes/hud.ts`, `result()` |
-| P2 | **No retry after a catch.** You get NEXT and MAP, so going for 3 stars takes a detour through the map | `src/scenes/hud.ts`, `result()` |
-| P3 | **Losing teaches little.** You see the reason and the creature's note, not what went wrong | `src/scenes/hud.ts`, `result()` |
-| P4 | **Nothing says "don't shoot while it runs".** The guide doesn't mention ducking while it peeks either | `src/scenes/guide.ts` |
-| P5 | **Legendaries are only stronger, not different.** They use the same behaviour with higher numbers | `src/game/brain.ts` |
-| P6 | **A level always has the same layout**, so replays differ only in what the creature does | `src/game/layout.ts` |
+The same kind of simulation on levels 1, 5 and 8, without upgrades or flying help. Version 2.0.0 uses the same difficulty.
+
+| Mode | Shoots at anything: catches level 8 | Never shoots a runner: catches level 8 | Never shoots a runner: 3 stars on level 8 |
+|---|---|---|---|
+| Easy | 50% | 100% | 86% |
+| Medium | 28% | 100% | 34% |
+| Difficult | 10% | 96% | 13% |
+| Hard | 1% | 76% | 4% |
+
+## 3. Problems found in version 1.0.1
+
+| # | Problem | Where | Status |
+|---|---|---|---|
+| P1 | **The result screen can credit the wrong star.** Stars light up from left to right by number, above the words "Caught · Half the darts left · Half the time left". If you were quick but used many darts, the *darts* star lights up | `src/scenes/hud.ts`, `result()` | ✅ Fixed in 1.2.0 |
+| P2 | **No retry after a catch.** You get NEXT and MAP, so going for 3 stars takes a detour through the map | `src/scenes/hud.ts`, `result()` | ✅ Fixed in 1.2.0 |
+| P3 | **Losing teaches little.** You see the reason and the creature's note, not what went wrong | `src/scenes/hud.ts`, `result()` | Open |
+| P4 | **Nothing says "don't shoot while it runs".** The guide doesn't mention ducking while it peeks either | `src/scenes/guide.ts` | ✅ Fixed in 1.1.0 |
+| P5 | **Legendaries are only stronger, not different.** They use the same behaviour with higher numbers | `src/game/brain.ts` | Open |
+| P6 | **A level always has the same layout**, so replays differ only in what the creature does | `src/game/layout.ts` | Open. Since 1.1.0 treasure adds some variety |
 
 ## 4. Ideas
 
@@ -64,42 +87,42 @@ A simulated hunter played all 120 levels, 200 times each, in two styles. Both ha
 
 ### A. Teach and reward patience
 
-| # | Idea | Effort | Value |
-|---|---|---|---|
-| A1 | Light the star that was really earned, and add RETRY after a catch (P1, P2) | S | High |
-| A2 | A tip after a loss based on what happened: "6 of your 9 darts were fired while it was running" | S | High |
-| A3 | Add "Wait until it walks" and "It ducks when it peeks" to the guide and first hunts | S | High |
-| A4 | Easier star limits for later levels, for example 40% | S | Medium |
-| A5 | The creature teases you after a miss: sticks out its tongue, waves from behind the bush | M | High |
+| # | Idea | Effort | Value | Status |
+|---|---|---|---|---|
+| A1 | Light the star that was really earned, and add RETRY after a catch (P1, P2) | S | High | ✅ 1.2.0 |
+| A2 | A tip after a loss based on what happened: "6 of your 9 darts were fired while it was running" | S | High | Open |
+| A3 | Add "Wait until it walks" and "It ducks when it peeks" to the guide and first hunts | S | High | ✅ 1.1.0, in the guide |
+| A4 | Easier star limits for later levels, for example 40% | S | Medium | ✅ 1.5.0, easy mode only |
+| A5 | The creature teases you after a miss: sticks out its tongue, waves from behind the bush | M | High | ✅ 1.1.0 |
 
 ### B. Make levels play differently
 
-| # | Idea | Effort | Value |
-|---|---|---|---|
-| B1 | **A goal per hunt** as an extra badge: "no pebbles", "only head hits", "catch it at the water", "3 hits in a row" | M | High |
-| B2 | **One trick for each legendary.** Sun Jaguar pretends to be tired, Neon Fox leaves a decoy, King Truffle steals your lure | L | High |
-| B3 | **One rule for each place.** Snow shows footprints, space has slow floating jumps, the funfair has mirrors | L | High |
-| B4 | Two creatures at once: catch the right one | M | Medium |
-| B5 | New layout on a replay, once you have caught it | S | Medium |
-| B6 | Night or weather versions of places | M | Medium |
+| # | Idea | Effort | Value | Status |
+|---|---|---|---|---|
+| B1 | **A goal per hunt** as an extra badge: "no pebbles", "only head hits", "catch it at the water", "3 hits in a row" | M | High | Open |
+| B2 | **One trick for each legendary.** Sun Jaguar pretends to be tired, Neon Fox leaves a decoy, King Truffle steals your lure | L | High | Open |
+| B3 | **One rule for each place.** Snow shows footprints, space has slow floating jumps, the funfair has mirrors | L | High | Open |
+| B4 | Two creatures at once: catch the right one | M | Medium | Open |
+| B5 | New layout on a replay, once you have caught it | S | Medium | Open |
+| B6 | Night or weather versions of places | M | Medium | Open |
 
 ### C. Reasons to come back
 
-| # | Idea | Effort | Value |
-|---|---|---|---|
-| C1 | **Field journal:** tick off what you have seen each creature do, such as drink, dodge, fall for a lure | M | High |
-| C2 | **Hunt of the day:** one creature with a special rule, the same for everyone, made from the date. Needs no internet | M | High |
-| C3 | Spend points on looks: dart colours, blaster skins, lure snacks. No extra power, no real money | M | Medium |
-| C4 | A trophy room you can arrange | L | Low |
+| # | Idea | Effort | Value | Status |
+|---|---|---|---|---|
+| C1 | **Field journal:** tick off what you have seen each creature do, such as drink, dodge, fall for a lure | M | High | Open |
+| C2 | **Hunt of the day:** one creature with a special rule, the same for everyone, made from the date. Needs no internet | M | High | Open |
+| C3 | Spend points on looks: dart colours, blaster skins, lure snacks. No extra power, no real money | M | Medium | ✅ 1.2.0 and 1.3.0, but for power, not looks |
+| C4 | A trophy room you can arrange | L | Low | Open |
 
 ### D. Feel and comfort
 
-| # | Idea | Effort | Value |
-|---|---|---|---|
-| D1 | Slow motion and a small zoom on the final dart | S | High |
-| D2 | A sound per creature, so you can learn to listen for it | M | Medium |
-| D3 | Relaxed mode without a clock, for young or new players | S | Medium |
-| D4 | Colour-blind check for the bars, bigger text option | S | Medium |
+| # | Idea | Effort | Value | Status |
+|---|---|---|---|---|
+| D1 | Slow motion and a small zoom on the final dart | S | High | Open |
+| D2 | A sound per creature, so you can learn to listen for it | M | Medium | Open |
+| D3 | Relaxed mode without a clock, for young or new players | S | Medium | Replaced by easy mode, 1.5.0 |
+| D4 | Colour-blind check for the bars, bigger text option | S | Medium | Open |
 
 ## 5. What I would leave out
 
@@ -111,22 +134,32 @@ A simulated hunter played all 120 levels, 200 times each, in two styles. Both ha
 
 ## 6. Suggested order
 
-| Step | What | Why |
-|---|---|---|
-| 1 | A1, A2, A3, D1 | Small, and they fix what players meet first. Good to have before the closed test |
-| 2 | B1, then C1 | Give all 120 levels new life without new art |
-| 3 | B2 for two or three legendaries | See if special tricks are fun before making 15 |
-| 4 | C2, B3 | Reasons to return, best after launch with real feedback |
+| Step | What | Why | Status |
+|---|---|---|---|
+| 1 | A1, A2, A3, D1 | Small, and they fix what players meet first. Good to have before the closed test | A1 and A3 done, A2 and D1 open |
+| 2 | B1, then C1 | Give all 120 levels new life without new art | Open |
+| 3 | B2 for two or three legendaries | See if special tricks are fun before making 15 | Open |
+| 4 | C2, B3 | Reasons to return, best after launch with real feedback | Open |
 
-A4 can wait until testers have tried A1 to A3. Better teaching may be enough.
+Built outside this order, from your own ideas: treasure, flying help, upgrades, blasters, game modes, settings and progress for each mode.
 
 ## 7. Let's discuss
 
-1. **Who is it for?** Children, families or older players? This decides how hard it should be, and D3
-2. **Which matters more:** a harder catch, or an easy catch with hard extra goals? I suggest the second
-3. **Which legendary trick** in B2 sounds the most fun? Any of your own?
-4. **Before or after launch?** I suggest only step 1 before the closed test
-5. **When you played,** did you lose more often because the darts ran out or the time? The game doesn't save lost hunts, so only you know
+| # | Question | Answer |
+|---|---|---|
+| 1 | **Who is it for?** Children, families or older players? | ✅ All ages. Since 1.5.0 the player picks how hard it is: easy, medium, difficult or hard |
+| 2 | **Which matters more:** a harder catch, or an easy catch with hard extra goals? | Partly answered: the modes make the catch itself harder or easier. Open: do you also want goals per hunt (B1)? I still suggest it |
+| 3 | **Which legendary trick** in B2 sounds the most fun? Any of your own? | Open |
+| 4 | **Build before or after launch?** I suggested only step 1 before the closed test | ✅ Before. Versions 1.1.0 to 2.0.0 went well beyond step 1 |
+| 5 | **When you played,** did you lose more often because the darts ran out or the time? | Open. You said the last levels are very hard to get 3 stars on. The game still doesn't save lost hunts |
+
+**New since then**
+
+| # | Question | Why it matters |
+|---|---|---|
+| 6 | **Should catching a creature again pay a small reward,** such as 10% of the score? | All blasters and upgrades cost 303,000 points together, and since 2.0.0 a level closes at three stars, so points are harder to collect |
+| 7 | **Free at launch, with points for sale later?** | A free app can't become paid later, but it can sell points. That changes the privacy policy and the store forms |
+| 8 | **Should the feedback mail include the age group?** | It stays on the phone, so today you can't see who plays |
 
 ### Decisions
 
@@ -142,13 +175,15 @@ A4 can wait until testers have tried A1 to A3. Better teaching may be enough.
 | 2026-12-24 | Age | Changed in 1.3.0: asked only once, then shown in the main menu |
 | 2026-12-24 | Power-ups came too often | Changed in 1.3.0: two per hunt instead of three, with a longer wait |
 | 2026-12-24 | New: blasters | Built in 1.3.0: five, with their own power, speed and accuracy |
-| 2026-12-24 | New: buy points with real money | **Later.** Needs Google Play's payment system, and a check of the Families rules, the privacy policy and the store forms. The game could no longer say "no purchases" |
 | 2026-12-24 | New: version and feedback | Built in 1.4.0. Feedback opens the player's mail app |
 | 2026-12-24 | New: game modes | Built in 1.5.0: easy, medium, difficult, hard. They replace the easier hunts for players under 12 |
 | 2026-12-24 | Age | Changed in 1.5.0: six groups, asked once, kept on the phone |
+| 2026-12-24 | A4 Easier star limits | Built in 1.5.0 for easy mode only: 40% instead of half |
 | 2026-12-24 | New: settings | Built in 2.0.0. The home page keeps only hunting, trophies, blasters, upgrades and the developer's name |
 | 2026-12-24 | New: privacy policy | Built in 2.0.0, in the settings. Google also needs the same text on a public web page |
 | 2026-12-24 | New: progress for each mode | Built in 2.0.0. Three stars finish a level in that mode |
+| 2026-12-24 | Name and app ID | Final: **Wily Wilds**, `com.wilywilds.game` |
+| 2026-12-24 | New: buy points with real money | **Later.** Needs Google Play's payment system, and a check of the Families rules, the privacy policy and the store forms. The game could no longer say "no purchases" |
 
 ---
 

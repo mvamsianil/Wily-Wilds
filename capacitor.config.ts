@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  // Can still be changed freely until the first upload to a store. After that it is permanent.
+  // Final. It can't be changed after the first upload to a store.
   appId: 'com.wilywilds.game',
   appName: 'Wily Wilds',
   webDir: 'dist',

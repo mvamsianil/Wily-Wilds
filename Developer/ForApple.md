@@ -4,9 +4,9 @@
 
 ## Where we are
 
-**Progress: 2 of 47 steps (4%)**
+**Progress: 5 of 47 steps (11%)**
 
-`█░░░░░░░░░░░░░░░░░░░`
+`██░░░░░░░░░░░░░░░░░░`
 
 **You are here:** the game itself is finished and will be shared with Android, but it has never run on an Apple device. Next is stage 2, playing it on the iPad in Safari. That is free.
 
@@ -14,7 +14,7 @@
 
 | Stage | Done | Status |
 |---|---|---|
-| 1. Decide first | 0 of 4 | ⬜ Not started |
+| 1. Decide first | 3 of 4 | 🟡 Started |
 | 2. Play it on the iPad in Safari | 1 of 7 | 🟡 Started |
 | 3. Apple Developer account | 0 of 4 | ⬜ Not started |
 | 4. Make the Apple version | 0 of 6 | ⬜ Not started |
@@ -41,10 +41,10 @@ Apple apps can only be built on a Mac. We would use a **cloud Mac from GitHub** 
 
 ## 1. Decide first
 
-- [ ] **You** Confirm the final name (the same as on Android)
-- [ ] **You** Confirm the bundle ID `com.wilywilds.game`. It can't be changed after the first upload
+- [x] **You** Confirm the final name: **Wily Wilds**, the same as on Android (2026-12-24)
+- [x] **You** Confirm the bundle ID: `com.wilywilds.game`, the same as on Android (2026-12-24). It can't be changed after the first upload
 - [ ] **You** iPad only, or iPhone and iPad? Suggested: both, since the game already suits phones
-- [ ] **You** Decide who the game is for, with the same answer as on Android
+- [x] **You** Decide who the game is for: all ages, the same answer as on Android (2026-12-24)
 
 ## 2. Play it on the iPad in Safari
 
@@ -85,7 +85,7 @@ Free, and no Apple account needed. The iPad and this computer must be on the sam
 
 ## 6. Test before release
 
-- [x] **Dev** Shared checks pass: 31 unit tests, 23 gameplay checks and the tour of 15 places
+- [x] **Dev** Shared checks pass: 54 unit tests, 47 gameplay checks and the tour of 15 places
 - [ ] **Dev** Try it in Apple's simulators: small iPhone, large iPhone, iPad
 - [ ] **You** Install it on the iPad 9 through TestFlight, as an internal tester. This needs no Apple review
 - [ ] **You** Play every place. Check speed, sound, saved progress and switching between apps
@@ -100,7 +100,7 @@ There is no rule about 12 testers or 14 days here. Each TestFlight build [stops 
 - [ ] **Dev** iPad screenshots, 13-inch, landscape: 2752×2064
 - [ ] **Dev** iPhone screenshots, landscape: 2796×1290. Apple's own pages disagree on which iPhone size is required, so check in App Store Connect
 - [ ] **Dev** Name and subtitle (30 characters each), description, keywords (100 characters)
-- [ ] **Dev** Privacy policy on a public page, and [linked inside the game][review]. The Android version needs the same one
+- [ ] **Dev** Privacy policy on a public page. The Android version needs the same one. It is already [inside the game][review], in the settings
 - [ ] **Dev** Support page that players can open
 - [ ] **You** Approve the texts and pictures
 - [ ] **Dev** Short preview video *(optional)*

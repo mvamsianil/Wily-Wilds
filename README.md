@@ -1,4 +1,4 @@
-# Wily Wilds (working title)
+# Wily Wilds
 
 **Version:** v2.0.0
 
@@ -90,7 +90,6 @@ gradlew bundleRelease     # AAB for Google Play, needs a signing key first
 
 ## Before the first store release
 
-- Choose the final name and app ID (`capacitor.config.ts` and `android/app`). The ID is permanent after the first upload.
 - Create a signing key and keep it outside this folder.
 - Put the privacy policy (`src/scenes/privacy.ts`) on a public web page. Update the text whenever the game stores or sends something new.
 - iOS needs a Mac with Xcode: `npm install @capacitor/ios`, then `npx cap add ios`.
